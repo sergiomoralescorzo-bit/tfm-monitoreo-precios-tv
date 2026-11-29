@@ -203,3 +203,68 @@ def test_sesion_inyectada_no_se_recicla():
 
 def test_config_exito_recicla():
     assert cargar_config()["fuentes"]["exito"]["reciclar_cada"] > 0
+
+
+class _SesionSecuencia(_SesionContada):
+    """Devuelve, por URL, la siguiente respuesta de una lista (la misma sesión o una nueva)."""
+    def __init__(self, colas):
+        super().__init__({})
+        self.colas = colas
+
+    async def fetch(self, url, **kw):
+        self.pedidas.append((url, kw))
+        return self.colas[url].pop(0)
+
+
+def _cliente_secuencia(colas, **kw):
+    _SesionContada.abiertas = _SesionContada.cerradas = 0
+    return se.ClienteScrapling(_Http(), pausa=0, espera_desafio=0, fabrica=lambda: _SesionSecuencia(colas), **kw)
+
+
+def test_desafio_se_reintenta_con_navegador_nuevo():
+    url = "https://www.exito.com/tv-a/p"
+    colas = {url: [_Resp(url, DESAFIO, titulo="Just a moment..."), _Resp(url, FICHA, titulo="TV")]}
+    c = _cliente_secuencia(colas)
+    r = asyncio.run(_get(c, url))
+    assert "__NEXT_DATA__" in r.texto
+    assert c.desafios_reintentados == 1 and c.reciclajes == 1 and c.peticiones == 2
+    assert (_SesionContada.abiertas, _SesionContada.cerradas) == (2, 2)
+
+
+def test_desafio_persistente_lanza_tras_los_reintentos():
+    url = "https://www.exito.com/tv-a/p"
+    colas = {url: [_Resp(url, DESAFIO, titulo="Just a moment...") for _ in range(3)]}
+    c = _cliente_secuencia(colas, reintentos_desafio=2)
+    with pytest.raises(DesafioVerificacion):
+        asyncio.run(_get(c, url))
+    assert c.peticiones == 3 and c.desafios_reintentados == 2
+
+
+def test_descubrir_conserva_fichas_si_un_listado_queda_bloqueado():
+    base = "https://www.exito.com"
+    colas = {base + "/tv": [_Resp(base + "/tv", LISTADO), ],
+             base + "/tv?page=2": [_Resp(base + "/tv?page=2", "<html><body></body></html>")],
+             base + "/tv-marca": [_Resp(base + "/tv-marca", DESAFIO, titulo="Just a moment...")]}
+    c = _cliente_secuencia(colas, reintentos_desafio=0)
+
+    async def correr():
+        async with c:
+            c.pausa = 0
+            return await se.descubrir(c, ["/tv", "/tv-marca"], "page", 5, lambda *a: None)
+
+    objetivos, paginas = asyncio.run(correr())
+    assert [o.url for o in objetivos] == [base + "/tv-a/p", base + "/tv-b/p"] and paginas == 1
+
+
+def test_descubrir_sin_fichas_sigue_lanzando_el_desafio():
+    base = "https://www.exito.com"
+    colas = {base + "/tv": [_Resp(base + "/tv", DESAFIO, titulo="Just a moment...")]}
+    c = _cliente_secuencia(colas, reintentos_desafio=0)
+
+    async def correr():
+        async with c:
+            c.pausa = 0
+            return await se.descubrir(c, ["/tv"], "page", 5, lambda *a: None)
+
+    with pytest.raises(DesafioVerificacion):
+        asyncio.run(correr())

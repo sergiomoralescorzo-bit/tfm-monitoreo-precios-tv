@@ -50,7 +50,7 @@ Las fases son las de la metodología propuesta en el capítulo 5 de la memoria: 
 ## Requisitos
 
 - Python 3.12 o superior para el entorno local (el desarrollo se hizo con 3.14). Las imágenes usan 3.12 para la captura y 3.10 para el medallón, por Spark 3.4.
-- Las versiones vigentes del despliegue son `tfm-captura:0.7` y `tfm-medallon:0.8` (valores por defecto de `infra/desplegar.ps1`).
+- Las versiones vigentes del despliegue son `tfm-captura:0.8` y `tfm-medallon:0.8` (valores por defecto de `infra/desplegar.ps1`).
 - Docker Desktop, para las pruebas de Spark y para construir las imágenes.
 - Azure CLI con una suscripción propia, solo para desplegar en la nube.
 

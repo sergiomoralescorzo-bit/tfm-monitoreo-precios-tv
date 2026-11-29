@@ -93,6 +93,9 @@ fuentes:
     presupuesto_minutos: 110
     # Cierra y abre el navegador cada 50 páginas para liberar memoria (el 18-nov el job de 2 GiB se cortó a los 60 min).
     reciclar_cada: 50
+    # Si una página queda en el desafío de Cloudflare: pausa, navegador nuevo y otro intento (29-nov-2026).
+    reintentos_desafio: 2
+    espera_desafio_segundos: 30
     vendedor_propio: "1"                       # sellerName "exito"
 
 # Descartadas

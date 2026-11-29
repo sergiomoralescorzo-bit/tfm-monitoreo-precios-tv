@@ -96,7 +96,8 @@ class ClienteScrapling:
     """Misma interfaz que ClienteSitio; las peticiones salen por un navegador de Scrapling."""
 
     def __init__(self, http: ClienteSitio, pausa: float = 3.0, headless: bool = True, timeout_s: float = 90,
-                 sesion=None, reciclar_cada: int = 0, fabrica=None):
+                 sesion=None, reciclar_cada: int = 0, fabrica=None, reintentos_desafio: int = 2,
+                 espera_desafio: float = 30):
         self.http = http                 # robots.txt y la base del sitio
         self.base = http.base
         self.pausa = max(float(pausa), 3.0)
@@ -113,6 +114,11 @@ class ClienteScrapling:
         self.reciclajes = 0
         self._desde_apertura = 0
         self._fabrica = fabrica or self._sesion_scrapling
+        # Si Cloudflare deja la página en el desafío, se cierra el navegador, se espera y se reintenta con
+        # uno nuevo. El 29-nov-2026 un desafío sin resolver tras un reciclaje abortó tres intentos seguidos.
+        self.reintentos_desafio = int(reintentos_desafio or 0)
+        self.espera_desafio = max(float(espera_desafio), 0.0)
+        self.desafios_reintentados = 0
         self._lock = asyncio.Lock()
         self._ultima = 0.0
         self._eventos = _EventosScrapling()
@@ -160,6 +166,24 @@ class ClienteScrapling:
             url = self.base + url
         if not self.permite(url):
             raise ProhibidoPorRobots(url)
+        intento = 0
+        while True:
+            r, html, texto, contenido = await self._pedir(url, espera)
+            # Un sitemap que llega como XML no es un desafío (en Azure llegó tras un 307 y se tomaba por uno).
+            if _XML.match(contenido) or not self._es_desafio(r, html):
+                break
+            if not self._propia or intento >= self.reintentos_desafio:
+                raise DesafioVerificacion(f"desafío de Cloudflare sin resolver por Scrapling (HTTP {r.status}) en {url}")
+            intento += 1
+            self.desafios_reintentados += 1
+            log.warning("Desafío de Cloudflare sin resolver en %s: navegador nuevo en %.0f s (reintento %d de %d)",
+                        url, self.espera_desafio, intento, self.reintentos_desafio)
+            async with self._lock:
+                await asyncio.sleep(self.espera_desafio)
+                await self._reciclar()
+        return Respuesta(str(r.url or url), int(r.status), texto, contenido)
+
+    async def _pedir(self, url: str, espera: str | None):
         async with self._lock:
             falta = self.pausa - (time.monotonic() - self._ultima)
             if falta > 0:
@@ -175,15 +199,16 @@ class ClienteScrapling:
             finally:
                 self._ultima = time.monotonic()
         html = r.html_content or ""
+        self.nota = f"{METODO}; scrapling {self.version}; HTTP {r.status}; {resumen_desafio(self._eventos.tomar())}"
+        texto, contenido = cuerpo_y_texto(r.body, html)
+        return r, html, texto, contenido
+
+    @staticmethod
+    def _es_desafio(r, html: str) -> bool:
+        from src.extraccion.asistido import DESAFIO, estado_pagina   # aquí: asistido importa ejecutar
         cf = (r.headers or {}).get("cf-mitigated")
         titulo = r.css("title::text").get() or ""
-        self.nota = f"{METODO}; scrapling {self.version}; HTTP {r.status}; {resumen_desafio(self._eventos.tomar())}"
-        from src.extraccion.asistido import DESAFIO, estado_pagina   # aquí: asistido importa ejecutar
-        texto, contenido = cuerpo_y_texto(r.body, html)
-        # Un sitemap que llega como XML no es un desafío (en Azure llegó tras un 307 y se tomaba por uno).
-        if not _XML.match(contenido) and estado_pagina(html, titulo, cf) == DESAFIO:
-            raise DesafioVerificacion(f"desafío de Cloudflare sin resolver por Scrapling (HTTP {r.status}) en {url}")
-        return Respuesta(str(r.url or url), int(r.status), texto, contenido)
+        return estado_pagina(html, titulo, cf) == DESAFIO
 
 
 # --------------------------------------------------------------------------- descubrimiento
@@ -204,8 +229,12 @@ async def descubrir(cliente: ClienteScrapling, listados: list[str], parametro: s
                 break
             try:
                 r = await cliente.get(url, espera=ESPERA_LISTADO)
-            except DesafioVerificacion:
-                raise
+            except DesafioVerificacion as e:
+                if not urls:
+                    raise
+                # Los listados por marca casi no agregan fichas: con lo ya descubierto se sigue a las fichas.
+                log.warning("%s: descubrimiento detenido con %d fichas (%s)", nombre, len(urls), e)
+                return [Objetivo(clave=u, url=u) for u in urls], paginas
             except Exception as e:
                 log.info("%s: página %d sin respuesta (%s)", nombre, n, type(e).__name__)
                 break

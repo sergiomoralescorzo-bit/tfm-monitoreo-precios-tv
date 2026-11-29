@@ -226,7 +226,9 @@ async def ejecutar_sitio(clave: str, fuente: dict, comunes: dict, raiz: Path, id
             if usa_scrapling(fuente):
                 cliente = await pila.enter_async_context(scrapling_exito.ClienteScrapling(
                     http, comunes["pausa_segundos"], headless=fuente.get("headless", True),
-                    reciclar_cada=fuente.get("reciclar_cada", 0)))
+                    reciclar_cada=fuente.get("reciclar_cada", 0),
+                    reintentos_desafio=fuente.get("reintentos_desafio", 2),
+                    espera_desafio=fuente.get("espera_desafio_segundos", 30)))
             objetivos = leer_objetivos(raiz, clave) if modo == "seguimiento" else None
             if not objetivos:
                 objetivos = await descubrir(clave, fuente, cliente, comunes, bronze)

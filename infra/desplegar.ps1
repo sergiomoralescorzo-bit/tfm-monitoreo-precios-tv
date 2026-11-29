@@ -13,7 +13,7 @@
 # Notificaciones: la URL del flujo de Teams se pasa en la variable de entorno TFM_TEAMS_WEBHOOK (no se guarda en el repo).
 param(
     [string[]]$Pasos = @("acr", "imagen", "imagen-medallon", "entorno", "job", "job-medallon", "roles", "pool", "lago", "notificaciones", "avisos", "synapse", "vigilancia"),
-    [string]$Version = "0.7",
+    [string]$Version = "0.8",
     [string]$VersionMedallon = "0.8",
     [string[]]$Correos = @("$env:TFM_CORREOS_AVISO"),   # correos de aviso separados por comas (parámetro o variable de entorno)
     # Nombres de los recursos de Azure. Los valores por defecto son los del despliegue del TFM; quien despliegue
