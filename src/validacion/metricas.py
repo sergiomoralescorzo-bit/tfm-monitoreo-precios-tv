@@ -9,17 +9,18 @@ Dos pasos, porque el entorno local (Python 3.14) no tiene Spark y la imagen del 
     2. calcular (imagen tfm-medallon, Spark 3.4 + Delta 2.4): calcula las métricas y escribe el informe.
                 docker run --rm -v "<proyecto>:/app" -v "<carpeta>:/lago" --entrypoint python \
                     <imagen tfm-medallon> -m src.validacion.metricas calcular --lago /lago \
-                    --salida /app/data/validacion [--muestra 12]
+                    --salida /app/data/validacion [--muestra 12] [--hasta 20261130]
 
 Métricas automáticas (las metas son las de la Etapa 1):
     completitud      registros con identificador, precio, título y fecha / registros con datos  ≥ 90 %
-    cobertura        fichas con datos / fichas vigentes consultadas (sin las retiradas)          ≥ 90 %
+    cobertura        fichas con datos / (fichas descubiertas − retiradas)                         ≥ 90 %
     emparejamiento   (a) ofertas emparejadas / ofertas con stock (definición de la Etapa 2)
                      (b) productos en ≥2 cadenas / (esos + productos que la regla no unió)       ≥ 80 %
     identificación   hipótesis 1, en censo y automática: unidos consistentes en marca, pulgadas y
                      referencia / (unidos + productos que una búsqueda sin GTIN halla sin unir)   ≥ 80 %
     precisión        unidos consistentes / unidos                                                ≥ 80 %
-    tiempo           duración de la captura diaria + medallón (meta ajustada el 19-nov)        < 150 min
+                     (las dos, también tras la revisión: un unido con el mismo GTIN válido es correcto)
+    tiempo           duración de pl_orquestador_diario, captura + medallón (meta del 19-nov)    < 150 min
     duplicados y trazabilidad (RNF-04 y RNF-05)
     precios atípicos (control de calidad, ver src/validacion/reglas.py)
 La exactitud de precio y la reducción de esfuerzo se miden con el equipo: `--muestra N` deja una muestra
@@ -41,6 +42,7 @@ log = logging.getLogger("validacion")
 # La transformación se llamó pl_medallon_semanal hasta el 6-nov-2026 (corre a diario desde el 19-oct).
 # Se aceptan los dos nombres para que el tiempo de proceso cubra toda la serie.
 PIPELINES_MEDALLON = ("pl_medallon_diario", "pl_medallon_semanal")
+ORQUESTADOR = "pl_orquestador_diario"   # encadena captura y medallón desde el 20-oct-2026
 
 CAPAS = ["plata", "oro"]
 EVIDENCIA = "validacion/rutas_bronce.txt"
@@ -79,12 +81,23 @@ def pipelines_synapse(espacio: str = "syn-tfm-webscraping", desde: str = "2026-1
     from datetime import timedelta, timezone
     az = shutil.which("az") or r"C:\Program Files\Microsoft SDKs\Azure\CLI2\wbin\az.cmd"
     hasta = (datetime.now(timezone.utc) + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    salida = subprocess.run([az, "synapse", "pipeline-run", "query-by-workspace", "--workspace-name", espacio,
-                             "--last-updated-after", desde, "--last-updated-before", hasta, "-o", "json"],
-                            capture_output=True, text=True, check=True).stdout
-    return [{"pipeline": r["pipelineName"], "estado": r["status"], "inicio_utc": r["runStart"],
-             "minutos": round((r.get("durationInMs") or 0) / 60000, 1), "run_id": r["runId"]}
-            for r in json.loads(salida)["value"] if r["pipelineName"] in ("pl_captura_diaria",) + PIPELINES_MEDALLON]
+    base = [az, "synapse", "pipeline-run", "query-by-workspace", "--workspace-name", espacio,
+            "--last-updated-after", desde, "--last-updated-before", hasta, "-o", "json"]
+    nombres = ("pl_captura_diaria", ORQUESTADOR) + PIPELINES_MEDALLON
+    corridas, token = [], None
+    while True:   # la API devuelve 100 corridas por página
+        crudo = subprocess.run(base + (["--continuation-token", token] if token else []),
+                               capture_output=True, check=True).stdout
+        try:
+            pagina = json.loads(crudo.decode("utf-8"))
+        except UnicodeDecodeError:   # en Windows la CLI escribe en la página de códigos del sistema
+            pagina = json.loads(crudo.decode("cp1252"))
+        corridas += [{"pipeline": r["pipelineName"], "estado": r["status"], "inicio_utc": r["runStart"],
+                      "minutos": round((r.get("durationInMs") or 0) / 60000, 1), "run_id": r["runId"]}
+                     for r in pagina.get("value", []) if r["pipelineName"] in nombres]
+        token = pagina.get("continuationToken")
+        if not token:
+            return sorted(corridas, key=lambda c: c["inicio_utc"] or "")
 
 
 # --------------------------------------------------------------------------- paso 2: calcular (Spark)
@@ -115,8 +128,9 @@ def completitud(ofertas) -> list[dict]:
 
 
 def cobertura(ejecuciones, ofertas) -> list[dict]:
-    """Fichas (URL distintas) con datos / fichas consultadas que siguen publicadas. Se cuentan fichas y
-    no registros porque una ficha puede traer varias ofertas (vendedores), como en Jumbo."""
+    """Fichas (URL distintas) con datos / fichas que siguen publicadas (descubiertas menos retiradas). Las
+    descubiertas que no se alcanzaron a consultar cuentan como faltantes. Se cuentan fichas y no registros
+    porque una ficha puede traer varias ofertas (vendedores), como en Jumbo."""
     from pyspark.sql import Window
     from pyspark.sql import functions as F
     ventana = Window.partitionBy("sitio", "fecha_col").orderBy(F.col("id_ejecucion").desc())
@@ -129,7 +143,7 @@ def cobertura(ejecuciones, ofertas) -> list[dict]:
           .orderBy("fecha_col", "sitio"))
     salida = []
     for f in _filas(df):
-        vigentes = (f["consultados"] or 0) - (f["no_encontrados"] or 0)
+        vigentes = (f["descubiertos"] or f["consultados"] or 0) - (f["no_encontrados"] or 0)
         salida.append({**f, "fecha": str(f.pop("fecha_col")), "vigentes": vigentes,
                        "pct": _pct(f["con_datos"], vigentes)})
     return salida
@@ -231,20 +245,30 @@ def muestra_exactitud(fact, tiendas, productos, por_tienda: int) -> list[dict]:
             for i, f in enumerate(elegidas, 1)]
 
 
-def calcular(spark, raiz: Path, muestra: int = 0) -> dict:
+def calcular(spark, raiz: Path, muestra: int = 0, hasta: int | None = None) -> dict:
+    """`hasta` (AAAAMMDD) deja fuera los días posteriores al corte."""
+    from pyspark.sql import functions as F
     from src.medallon.rutas import Rutas
     raiz = Path(raiz)
     rutas = Rutas(raiz.as_posix())
     leer = lambda ruta: spark.read.format("delta").load(ruta)
-    ofertas = leer(rutas.plata("precios/ofertas")).cache()
-    ejecuciones = leer(rutas.plata("control/ejecuciones"))
-    fact = leer(rutas.oro("hechos/fact_precio_diario")).cache()
+    corte = datetime.strptime(str(hasta), "%Y%m%d").date() if hasta else None
+    hasta_dia = (lambda df: df.filter(F.col("fecha_col") <= F.lit(corte))) if corte else (lambda df: df)
+    hasta_key = (lambda df: df.filter(F.col("fecha_key") <= hasta)) if corte else (lambda df: df)
+    ofertas = hasta_dia(leer(rutas.plata("precios/ofertas"))).cache()
+    ejecuciones = hasta_dia(leer(rutas.plata("control/ejecuciones")))
+    fact = hasta_key(leer(rutas.oro("hechos/fact_precio_diario"))).cache()
     tiendas = leer(rutas.oro("dimensiones/dim_tienda"))
     productos = leer(rutas.oro("dimensiones/dim_producto"))
     evidencia = set((raiz / EVIDENCIA).read_text(encoding="utf-8").split("\n")) if (raiz / EVIDENCIA).exists() else set()
 
-    empar, perdidos, fallos = emparejamiento(ofertas, leer(rutas.oro("kpis/kpi_calidad_captura")))
+    empar, perdidos, fallos = emparejamiento(ofertas, hasta_key(leer(rutas.oro("kpis/kpi_calidad_captura"))))
     capturas, medallon = tiempos(ejecuciones, raiz / "plata" / "control" / "medallon")
+    pipelines = json.loads((raiz / PIPELINES).read_text(encoding="utf-8")) if (raiz / PIPELINES).exists() else []
+    if corte:
+        limite = corte.isoformat()
+        medallon = [m for m in medallon if m["inicio_utc"][:10] <= limite]
+        pipelines = [p for p in pipelines if (p["inicio_utc"] or "")[:10] <= limite]
     resultado = {
         "completitud": completitud(ofertas),
         "cobertura": cobertura(ejecuciones, ofertas),
@@ -255,7 +279,7 @@ def calcular(spark, raiz: Path, muestra: int = 0) -> dict:
         "medallon": medallon,
         "hechos": control_hechos(fact, evidencia),
         "atipicos": atipicos(fact, tiendas, productos),
-        "pipelines": json.loads((raiz / PIPELINES).read_text(encoding="utf-8")) if (raiz / PIPELINES).exists() else [],
+        "pipelines": pipelines,
     }
     if muestra:
         resultado["muestra"] = muestra_exactitud(fact, tiendas, productos, muestra)
@@ -284,15 +308,17 @@ def _total(filas: list[dict], num: str, den: str):
 
 def resumen_metas(r: dict) -> list[dict]:
     """Una fila por métrica con el valor global y si cumple la meta."""
-    # Tiempo: si hay corridas de Synapse, la duración de punta a punta de las pipelines (incluye arrancar
-    # el contenedor y subir al lago); si no, la del registro de ejecuciones y los resúmenes del medallón.
+    # Tiempo: la corrida exitosa más larga de pl_orquestador_diario, que mide de punta a punta la captura y
+    # el medallón del mismo día (incluye arrancar los contenedores y subir al lago). Sin orquestador, la
+    # captura más larga más el medallón más largo; sin Synapse, el registro de ejecuciones.
     exitosas = [p for p in r.get("pipelines", []) if p["estado"] == "Succeeded"]
+    orq = [p["minutos"] for p in exitosas if p["pipeline"] == ORQUESTADOR]
     cap = [p["minutos"] for p in exitosas if p["pipeline"] == "pl_captura_diaria"]
     med = [p["minutos"] for p in exitosas if p["pipeline"] in PIPELINES_MEDALLON]
     if not cap:
         cap = [c["minutos"] for c in r["capturas"] if c["sitios"] >= 5]
         med = [m["minutos"] for m in r["medallon"]]
-    tiempo = (max(cap) if cap else None, max(med) if med else None)
+    tiempo = (max(orq), 0) if orq else (max(cap) if cap else None, max(med) if med else None)
     empar = r["emparejamiento"]
     filas = [
         ("Completitud (RNF-02)", _total(r["completitud"], "completos", "registros"), METAS["completitud"]),
@@ -310,6 +336,14 @@ def resumen_metas(r: dict) -> list[dict]:
              _pct(correctos, sum(e["unidos"] + e["no_unidos_candidatos"] for e in empar)), METAS["identificacion"]),
             ("Precisión del emparejamiento", _pct(correctos, sum(e["unidos"] for e in empar)), METAS["precision"]),
         ]
+        if "unidos_correctos_revision" in empar[0]:
+            revisados = sum(e["unidos_correctos_revision"] for e in empar)
+            filas += [
+                ("Identificación correcta (H1), tras la revisión",
+                 _pct(revisados, sum(e["unidos"] + e["no_unidos_candidatos"] for e in empar)), METAS["identificacion"]),
+                ("Precisión del emparejamiento, tras la revisión",
+                 _pct(revisados, sum(e["unidos"] for e in empar)), METAS["precision"]),
+            ]
     salida = [{"metrica": n, "valor": v, "meta": f"≥ {m * 100:.0f} %", "cumple": "Sí" if v is not None and v >= m else "No"}
               for n, v, m in filas]
     if tiempo[0] is not None:
@@ -348,19 +382,22 @@ def informe(r: dict) -> str:
         "normalizada en dos cadenas, con GTIN distinto). El detalle está en `no_unidos.csv`.",
         "## Identificación correcta y precisión del emparejamiento (hipótesis 1)",
         _tabla(r["emparejamiento"], ["fecha", "unidos", "unidos_consistentes", "no_unidos_candidatos",
-                                     "pct_identificacion", "pct_precision"]),
+                                     "pct_identificacion", "pct_precision", "unidos_correctos_revision",
+                                     "pct_identificacion_revisada", "pct_precision_revisada"]),
         "Censo de cada día, sin muestra manual. `unidos`: productos con ofertas de dos o más cadenas. "
         "`unidos_consistentes`: sus ofertas no se contradicen en marca, pulgadas ni referencia normalizada "
         "(un atributo que la tienda no publicó no cuenta como contradicción). `no_unidos_candidatos`: "
         "productos que una búsqueda independiente del GTIN encuentra en dos o más cadenas sin unir (misma "
         "marca, pulgadas y referencia compatible, o título muy similar si falta la referencia); cuentan como "
         "fallos. Identificación = consistentes / (unidos + no unidos). Precisión = consistentes / unidos. "
-        "El detalle está en `fallos_identificacion.csv`.",
+        "Tras la revisión, un unido inconsistente cuenta como correcto si su clave es un GTIN válido (el mismo "
+        "artículo con la referencia escrita de otra forma en cada tienda), según el criterio de aceptación "
+        "de 3.3.2. El detalle está en `fallos_identificacion.csv` (columna `gtin_valido`).",
         "## Tiempos",
         _tabla(r["capturas"], ["id_ejecucion", "modo", "sitios", "inicio", "fin", "minutos", "sitio_mas_lento_s"]),
         _tabla(r["medallon"], ["archivo", "inicio_utc", "minutos", "spark_s"]) if r["medallon"] else
         "Sin resúmenes del medallón en plata/control/medallon.",
-        "Pipelines de Synapse (de punta a punta en Azure; son las que cuentan para el RNF-01):",
+        "Pipelines de Synapse (de punta a punta en Azure; pl_orquestador_diario es la que cuenta para el RNF-01):",
         _tabla(r.get("pipelines", []), ["pipeline", "estado", "inicio_utc", "minutos", "run_id"]),
         "## Hechos: duplicados y trazabilidad",
         _tabla([h], ["filas", "duplicados", "con_ruta_bronze", "ruta_existe_en_lago", "pct_trazables"]),
@@ -403,6 +440,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lago", required=True, help="carpeta con la copia local de plata/ y oro/")
     ap.add_argument("--salida", help="calcular: carpeta del informe (por defecto <lago>/validacion)")
     ap.add_argument("--muestra", type=int, default=0, help="calcular: ofertas por tienda para la muestra de exactitud")
+    ap.add_argument("--hasta", type=int, help="calcular: último día incluido (AAAAMMDD), para un corte fijo")
     ap.add_argument("--lago-local", help="bajar: carpeta que reemplaza a ADLS (ensayo sin Azure)")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
@@ -417,7 +455,7 @@ def main(argv: list[str] | None = None) -> int:
     from src.nube.tarea_medallon import sesion_spark
     spark = sesion_spark()
     try:
-        r = calcular(spark, Path(args.lago), args.muestra)
+        r = calcular(spark, Path(args.lago), args.muestra, args.hasta)
     finally:
         spark.stop()
     ruta = guardar(r, Path(args.salida or Path(args.lago) / "validacion"))

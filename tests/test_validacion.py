@@ -106,6 +106,13 @@ def test_resumen_metas_y_tabla():
                       {"pipeline": "pl_medallon_semanal", "estado": "Failed", "minutos": 50.0}]
     filas = {f["metrica"]: f for f in resumen_metas(r)}
     assert filas["Tiempo captura + medallón (RNF-01), peor caso"]["valor"] == "40,1 min"
+    # Con el orquestador cuenta su corrida más larga, que ya suma captura y medallón del mismo día.
+    r["pipelines"] += [{"pipeline": "pl_orquestador_diario", "estado": "Succeeded", "minutos": 127.4},
+                       {"pipeline": "pl_orquestador_diario", "estado": "Succeeded", "minutos": 86.0},
+                       {"pipeline": "pl_orquestador_diario", "estado": "Failed", "minutos": 200.0}]
+    filas = {f["metrica"]: f for f in resumen_metas(r)}
+    assert filas["Tiempo captura + medallón (RNF-01), peor caso"]["valor"] == "127,4 min"
+    assert filas["Tiempo captura + medallón (RNF-01), peor caso"]["cumple"] == "Sí"
     assert "95,0 %" in _tabla([{"pct": 0.95}], ["pct"])
     assert "100,0 %" in _tabla([{"pct": 1.0}], ["pct"])
 
@@ -122,7 +129,9 @@ def test_identificacion_unidos_consistentes_y_no_unidos():
              oferta("E", "Jumbo", "UN50U8000F", pulgadas=50)]                         # solo una cadena, sin par
     resumen, detalle = reglas.identificacion(filas)
     assert resumen == {"unidos": 2, "unidos_consistentes": 1, "no_unidos_candidatos": 1,
-                       "pct_identificacion": round(1 / 3, 4), "pct_precision": 0.5}
+                       "pct_identificacion": round(1 / 3, 4), "pct_precision": 0.5,
+                       "unidos_correctos_revision": 1, "pct_identificacion_revisada": round(1 / 3, 4),
+                       "pct_precision_revisada": 0.5}
     assert {(d["tipo"], d["productos"]) for d in detalle} == {("INCONSISTENTE", "B"), ("NO_UNIDO", "C,D")}
 
 
@@ -142,7 +151,22 @@ def test_identificacion_titulo_similar_solo_sin_referencia():
 def test_identificacion_misma_cadena_no_es_par_perdido():
     filas = [oferta("A", "Colombiana"), oferta("B", "Colombiana")]
     assert reglas.identificacion(filas)[0] == {"unidos": 0, "unidos_consistentes": 0, "no_unidos_candidatos": 0,
-                                               "pct_identificacion": None, "pct_precision": None}
+                                               "pct_identificacion": None, "pct_precision": None,
+                                               "unidos_correctos_revision": 0, "pct_identificacion_revisada": None,
+                                               "pct_precision_revisada": None}
+
+
+def test_identificacion_revisada_acepta_mismo_gtin_valido():
+    # Challenger publica la referencia distinto en cada cadena, pero el GTIN es el mismo y es válido.
+    filas = [oferta("07705191046334", "Éxito", "KG290", "CHALLENGER", 65),
+             oferta("07705191046334", "Olímpica", "QLED65KG290", "CHALLENGER", 65),
+             oferta("07705191046335", "Éxito", "AAA111", "CHALLENGER", 55),      # dígito de control errado
+             oferta("07705191046335", "Jumbo", "BBB222", "CHALLENGER", 55)]
+    resumen, detalle = reglas.identificacion(filas)
+    assert resumen["unidos_consistentes"] == 0
+    assert resumen["unidos_correctos_revision"] == 1
+    assert resumen["pct_identificacion_revisada"] == 0.5
+    assert {d["productos"]: d["gtin_valido"] for d in detalle} == {"07705191046334": "S", "07705191046335": "N"}
 
 
 def test_consistente_tolera_atributo_ausente_y_sufijo_regional():
@@ -161,6 +185,10 @@ def test_resumen_metas_identificacion():
     assert filas["Identificación correcta (H1)"]["valor"] == 0.75
     assert filas["Identificación correcta (H1)"]["cumple"] == "No"
     assert filas["Precisión del emparejamiento"]["valor"] == 0.9
+    r["emparejamiento"][0]["unidos_correctos_revision"] = 10
+    filas = {f["metrica"]: f for f in resumen_metas(r)}
+    assert filas["Identificación correcta (H1), tras la revisión"]["valor"] == round(10 / 12, 4)
+    assert filas["Precisión del emparejamiento, tras la revisión"]["valor"] == 1.0
 
 
 def test_marcar_cambio_brusco_persiste_mientras_no_cambie_el_precio():

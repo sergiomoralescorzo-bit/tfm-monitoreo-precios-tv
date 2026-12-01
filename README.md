@@ -97,7 +97,7 @@ docker run --rm -v "${PWD}:/app" tfm-spark-pruebas
 docker run --rm -v "${PWD}:/app" -v "C:\lago_prueba:/lago" -e PYTHONPATH=/app --entrypoint python tfm-medallon:local -m src.validacion.metricas calcular --lago /lago --salida /app/data/validacion
 ```
 
-El detalle de cada métrica está en `docs/06_Etapa6_Validacion.md`.
+Con `--hasta 20261130` el cálculo se limita al corte de datos de la memoria y reproduce las cifras del capítulo 5: cobertura sobre las fichas descubiertas, identificación automática y tras la revisión (mismo GTIN válido), y peor tiempo de `pl_orquestador_diario`. El detalle de cada métrica está en `docs/06_Etapa6_Validacion.md`.
 
 ## Despliegue en Azure
 

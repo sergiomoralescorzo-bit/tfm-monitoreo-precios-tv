@@ -17,8 +17,8 @@
 
 # 2. Calcular (Git Bash; MSYS_NO_PATHCONV evita que se conviertan las rutas)
 MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/app" -v "<carpeta>:/lago" -e PYTHONPATH=/app \
-  --entrypoint python acrtfmwebscraping.azurecr.io/tfm-medallon:0.5 \
-  -m src.validacion.metricas calcular --lago /lago --salida /app/data/validacion/<fecha> [--muestra 12]
+  --entrypoint python acrtfmwebscraping.azurecr.io/tfm-medallon:0.9 \
+  -m src.validacion.metricas calcular --lago /lago --salida /app/data/validacion/<fecha> [--muestra 12] [--hasta AAAAMMDD]
 ```
 
 Salidas:
@@ -26,6 +26,7 @@ Salidas:
 - `metricas.json`
 - `no_unidos.csv`
 - `atipicos.csv`
+- `fallos_identificacion.csv` (con la columna `gtin_valido` para la revisión)
 - con `--muestra N`, `muestra_exactitud_<fecha>.csv`
 
 ## 2. Definiciones operativas
@@ -33,10 +34,12 @@ Salidas:
 | Métrica | Fórmula | Fuente |
 |---|---|---|
 | Completitud (RNF-02) | Registros con identificador (EAN o SKU), precio de venta > 0, título y fecha de captura / registros con datos (`OK` o `SIN_STOCK`) | plata `precios/ofertas`, última corrida del día por sitio |
-| Cobertura (RNF-03) | Fichas (URL distintas) con datos / fichas consultadas que siguen publicadas (sin las `NO_ENCONTRADO`, que son fichas retiradas del sitemap) | plata `control/ejecuciones` + ofertas |
+| Cobertura (RNF-03) | Fichas (URL distintas) con datos / (fichas descubiertas − fichas retiradas). Las retiradas son las `NO_ENCONTRADO`, que siguen en el sitemap y redirigen a la categoría. Las descubiertas que no se alcanzaron a consultar cuentan como faltantes | plata `control/ejecuciones` + ofertas |
 | Emparejamiento por ofertas | Ofertas en alcance con stock cuyo producto está en el maestro o en ≥ 2 cadenas / ofertas en alcance con stock (definición de la Etapa 2) | oro `kpi_calidad_captura` |
 | Emparejamiento por productos | Productos en ≥ 2 cadenas / (esos + productos que la regla dejó separados). Un producto separado es uno que dos cadenas venden con la misma clave marca \| pulgadas \| referencia normalizada, pero con GTIN distinto | plata, `src/validacion/reglas.py` |
-| Tiempo (RNF-01) | Peor duración de `pl_captura_diaria` + peor duración de `pl_medallon_diario` (antes `pl_medallon_semanal`), de punta a punta en Synapse | Corridas de Synapse |
+| Identificación correcta (H1) | Unidos consistentes en marca, pulgadas y referencia / (unidos + productos que una búsqueda sin GTIN halla sin unir). Tras la revisión, un unido inconsistente cuenta como correcto si su clave es un GTIN válido (criterio de aceptación de 3.3.2) | plata, `src/validacion/reglas.py` |
+| Precisión del emparejamiento | Unidos consistentes / unidos, automática y tras la revisión | plata |
+| Tiempo (RNF-01) | Duración de la corrida exitosa más larga de `pl_orquestador_diario`, que encadena captura y medallón de punta a punta en Synapse. Sin orquestador, peor captura más peor medallón. La consulta lee todas las páginas de corridas, no solo las 100 primeras | Corridas de Synapse |
 | Duplicados (RNF-04) | Filas − combinaciones distintas (día, producto, tienda) | oro `fact_precio_diario` |
 | Trazabilidad (RNF-05) | Filas cuya `ruta_bronze` existe en `bronce/aterrizaje/{sitio}/capturas` / filas | oro + listado del lago |
 

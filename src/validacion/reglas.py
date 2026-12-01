@@ -10,6 +10,7 @@ Los precios atípicos están en `src/medallon/atipicos.py`, porque también los 
 import random
 from collections import defaultdict
 
+from src.catalogo import gtin
 from src.catalogo.emparejamiento import clave_de
 
 
@@ -123,7 +124,11 @@ def identificacion(ofertas: list[dict]) -> tuple[dict, list[dict]]:
     Población: productos unidos (2+ cadenas) más los productos reales que la regla no unió, hallados con
     `misma_referencia_o_titulo` entre productos de una sola cadena (cada grupo conectado que abarca dos o
     más cadenas cuenta como uno). Identificación correcta = unidos consistentes / población.
-    Precisión del emparejamiento = unidos consistentes / unidos."""
+    Precisión del emparejamiento = unidos consistentes / unidos.
+
+    Medida tras la revisión (criterio de aceptación de 3.3.2): un unido cuyas ofertas difieren en la
+    referencia publicada sigue siendo correcto si comparte un GTIN válido, porque el GTIN identifica el
+    artículo y la referencia la escribe cada tienda. Los no unidos siguen contando como fallos."""
     por_producto = defaultdict(list)
     for o in ofertas:
         por_producto[o["producto_key"]].append(o)
@@ -159,15 +164,19 @@ def identificacion(ofertas: list[dict]) -> tuple[dict, list[dict]]:
                  if len(set().union(*(cadenas[k] for k in c))) >= 2]
 
     correctos = len(unidos) - len(inconsistentes)
+    revisados = correctos + sum(gtin.es_valido(k) for k in inconsistentes)
     poblacion = len(unidos) + len(no_unidos)
     resumen = {"unidos": len(unidos), "unidos_consistentes": correctos, "no_unidos_candidatos": len(no_unidos),
                "pct_identificacion": round(correctos / poblacion, 4) if poblacion else None,
-               "pct_precision": round(correctos / len(unidos), 4) if unidos else None}
-    detalle = [{"tipo": "INCONSISTENTE", "productos": k,
+               "pct_precision": round(correctos / len(unidos), 4) if unidos else None,
+               "unidos_correctos_revision": revisados,
+               "pct_identificacion_revisada": round(revisados / poblacion, 4) if poblacion else None,
+               "pct_precision_revisada": round(revisados / len(unidos), 4) if unidos else None}
+    detalle = [{"tipo": "INCONSISTENTE", "productos": k, "gtin_valido": "S" if gtin.es_valido(k) else "N",
                 "cadenas": ",".join(sorted(cadenas[k])),
                 "atributos": " / ".join(sorted({f"{o.get('marca')}|{o.get('pulgadas')}|{_ref_norm(o)}"
                                                 for o in por_producto[k]}))} for k in inconsistentes]
-    detalle += [{"tipo": "NO_UNIDO", "productos": ",".join(c),
+    detalle += [{"tipo": "NO_UNIDO", "productos": ",".join(c), "gtin_valido": "",
                  "cadenas": ",".join(sorted(set().union(*(cadenas[k] for k in c)))),
                  "atributos": " / ".join(sorted({f"{o.get('marca')}|{o.get('pulgadas')}|{_ref_norm(o)}"
                                                  for k in c for o in por_producto[k]}))} for c in no_unidos]
