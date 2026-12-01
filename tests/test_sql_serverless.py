@@ -8,7 +8,7 @@ from src.nube import sql_serverless as sq
 
 TABLAS_ORO = {"dimensiones/dim_producto", "dimensiones/dim_tienda", "dimensiones/dim_calendario",
               "hechos/fact_precio_diario", "hechos/fact_ejecucion", "hechos/fact_evento_comercial",
-              "kpis/kpi_brecha_precio", "kpis/kpi_calidad_captura"}
+              "kpis/kpi_brecha_precio", "kpis/kpi_brecha_cadena", "kpis/kpi_calidad_captura"}
 
 
 def test_lotes_separa_por_go_y_descarta_comentarios():

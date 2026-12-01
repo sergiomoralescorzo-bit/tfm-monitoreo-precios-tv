@@ -3,7 +3,7 @@
   "name": "2960e41323e85a13ac12",
   "position": {
     "x": 24,
-    "y": 474,
+    "y": 514,
     "z": 22000,
     "height": 222,
     "width": 1232,
@@ -114,6 +114,36 @@
                       "Entity": "fact_ejecucion"
                     }
                   },
+                  "Property": "descubiertos"
+                }
+              },
+              "queryRef": "fact_ejecucion.descubiertos",
+              "nativeQueryRef": "descubiertos",
+              "displayName": "Descubiertas"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_ejecucion"
+                    }
+                  },
+                  "Property": "consultados"
+                }
+              },
+              "queryRef": "fact_ejecucion.consultados",
+              "nativeQueryRef": "consultados",
+              "displayName": "Consultadas"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_ejecucion"
+                    }
+                  },
                   "Property": "registros"
                 }
               },
@@ -149,7 +179,22 @@
               },
               "queryRef": "fact_ejecucion.sin_stock",
               "nativeQueryRef": "sin_stock",
-              "displayName": "Sin stock"
+              "displayName": "Sin existencias"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_ejecucion"
+                    }
+                  },
+                  "Property": "no_encontrados"
+                }
+              },
+              "queryRef": "fact_ejecucion.no_encontrados",
+              "nativeQueryRef": "no_encontrados",
+              "displayName": "No encontradas"
             },
             {
               "field": {
@@ -180,6 +225,36 @@
               "queryRef": "fact_ejecucion.bloqueados",
               "nativeQueryRef": "bloqueados",
               "displayName": "Bloqueos"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_ejecucion"
+                    }
+                  },
+                  "Property": "Diferencia de conciliación"
+                }
+              },
+              "queryRef": "fact_ejecucion.Diferencia de conciliación",
+              "nativeQueryRef": "Diferencia de conciliación",
+              "displayName": "Diferencia"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_ejecucion"
+                    }
+                  },
+                  "Property": "mensaje"
+                }
+              },
+              "queryRef": "fact_ejecucion.mensaje",
+              "nativeQueryRef": "mensaje",
+              "displayName": "Mensaje"
             }
           ]
         }
@@ -199,10 +274,57 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Detalle de ejecuciones'"
+                  "Value": "'Detalle de ejecuciones · Diferencia = registros − (OK + sin existencias + no encontradas + errores + bloqueos)'"
                 }
               }
             }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Detalle de ejecuciones · Diferencia = registros − (OK + sin existencias + no encontradas + errores + bloqueos)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "values": [
+        {
+          "properties": {
+            "backColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "fact_ejecucion"
+                        }
+                      },
+                      "Property": "Color diferencia"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
+            "metadata": "fact_ejecucion.Diferencia de conciliación"
           }
         }
       ]

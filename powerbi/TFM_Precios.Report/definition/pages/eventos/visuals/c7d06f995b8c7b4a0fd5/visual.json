@@ -3,7 +3,7 @@
   "name": "c7d06f995b8c7b4a0fd5",
   "position": {
     "x": 24,
-    "y": 474,
+    "y": 514,
     "z": 22000,
     "height": 222,
     "width": 1232,
@@ -39,12 +39,12 @@
                       "Entity": "fact_evento_comercial"
                     }
                   },
-                  "Property": "tipo_evento"
+                  "Property": "tipo_evento_texto"
                 }
               },
-              "queryRef": "fact_evento_comercial.tipo_evento",
-              "nativeQueryRef": "tipo_evento",
-              "displayName": "Evento"
+              "queryRef": "fact_evento_comercial.tipo_evento_texto",
+              "nativeQueryRef": "tipo_evento_texto",
+              "displayName": "Tipo de evento"
             },
             {
               "field": {
@@ -93,6 +93,66 @@
             },
             {
               "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_evento_comercial"
+                    }
+                  },
+                  "Property": "Evidencia de disponibilidad"
+                }
+              },
+              "queryRef": "fact_evento_comercial.Evidencia de disponibilidad",
+              "nativeQueryRef": "Evidencia de disponibilidad",
+              "displayName": "Disponibilidad"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_evento_comercial"
+                    }
+                  },
+                  "Property": "Fecha anterior"
+                }
+              },
+              "queryRef": "fact_evento_comercial.Fecha anterior",
+              "nativeQueryRef": "Fecha anterior",
+              "displayName": "Observación anterior"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_evento_comercial"
+                    }
+                  },
+                  "Property": "dias_desde_anterior"
+                }
+              },
+              "queryRef": "fact_evento_comercial.dias_desde_anterior",
+              "nativeQueryRef": "dias_desde_anterior",
+              "displayName": "Días desde la anterior"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_evento_comercial"
+                    }
+                  },
+                  "Property": "Hueco en la serie"
+                }
+              },
+              "queryRef": "fact_evento_comercial.Hueco en la serie",
+              "nativeQueryRef": "Hueco en la serie",
+              "displayName": "Hueco"
+            },
+            {
+              "field": {
                 "Column": {
                   "Expression": {
                     "SourceRef": {
@@ -135,6 +195,36 @@
               "queryRef": "fact_evento_comercial.variacion_pct",
               "nativeQueryRef": "variacion_pct",
               "displayName": "Variación"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_evento_comercial"
+                    }
+                  },
+                  "Property": "lista_anterior"
+                }
+              },
+              "queryRef": "fact_evento_comercial.lista_anterior",
+              "nativeQueryRef": "lista_anterior",
+              "displayName": "Lista anterior"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_evento_comercial"
+                    }
+                  },
+                  "Property": "precio_lista"
+                }
+              },
+              "queryRef": "fact_evento_comercial.precio_lista",
+              "nativeQueryRef": "precio_lista",
+              "displayName": "Lista"
             },
             {
               "field": {
@@ -198,8 +288,26 @@
             },
             "text": {
               "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_evento_comercial"
+                    }
+                  },
+                  "Property": "Título eventos"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
                 "Literal": {
-                  "Value": "'Detalle de los eventos'"
+                  "Value": "'Fecha, Tipo de evento, Tienda, Marca, Referencia, Disponibilidad, Observación anterior, Días desde la anterior, Hueco, Antes, Ahora, Variación, Lista anterior, Lista, Revisar (atípico), Página, Eventos'"
                 }
               }
             }

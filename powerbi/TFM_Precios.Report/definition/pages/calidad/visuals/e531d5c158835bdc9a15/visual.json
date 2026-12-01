@@ -3,7 +3,7 @@
   "name": "e531d5c158835bdc9a15",
   "position": {
     "x": 645,
-    "y": 152,
+    "y": 192,
     "z": 13000,
     "height": 84,
     "width": 195,
@@ -24,12 +24,12 @@
                       "Entity": "fact_ejecucion"
                     }
                   },
-                  "Property": "Duración promedio (min)"
+                  "Property": "Cobertura de capturas (texto)"
                 }
               },
-              "queryRef": "fact_ejecucion.Duración promedio (min)",
-              "nativeQueryRef": "Duración promedio (min)",
-              "displayName": "Duración promedio (min)"
+              "queryRef": "fact_ejecucion.Cobertura de capturas (texto)",
+              "nativeQueryRef": "Cobertura de capturas (texto)",
+              "displayName": "Cobertura de capturas programadas"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Duración promedio (min)'"
+                  "Value": "'Cobertura de capturas programadas'"
                 }
               }
             }
@@ -89,7 +89,35 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Tiempo promedio de la captura de cada tienda, en minutos.'"
+                  "Value": "'Tienda-días con una captura exitosa o parcial, sobre tienda-días con ejecución programada.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Cobertura de capturas programadas'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "13D"
                 }
               }
             }

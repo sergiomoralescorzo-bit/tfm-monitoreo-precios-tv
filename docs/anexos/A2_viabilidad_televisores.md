@@ -1,9 +1,9 @@
-# Anexo A2 — Cambio de categoría: de iPhone a Televisores
+# Anexo A2 — Viabilidad de la categoría Televisores
 
 **Fecha:** 13 de octubre de 2026
 
-## 1. Motivo del cambio
-La prueba del Anexo A1 mostró que las cadenas venden muy pocos iPhone directamente: 10 en Jumbo, 4 en Éxito y 0 en Olímpica (nuevos y con stock). Con esa muestra no se podía validar el emparejamiento entre cadenas ni analizar brechas de precio. El equipo decidió cambiar a la categoría **Televisores** y **descartar Falabella**, porque no publica ni EAN ni referencia del fabricante.
+## 1. Motivo de la elección
+La prueba de viabilidad del 13-oct-2026 mostró que la primera categoría evaluada tenía muy pocos productos vendidos directamente por las cadenas, lo que no permitía validar el emparejamiento entre cadenas ni analizar brechas de precio. El equipo eligió la categoría **Televisores**, que las cadenas venden de forma directa, con surtido amplio de varias marcas y con el GTIN publicado en la ficha.
 
 ## 2. Maestro disponible
 La hoja `DIM_PRODUCTO` del archivo `DataFeed-30-09-2026.xlsx` (División *Video*, Línea *Tv*) tiene 4.659 registros. Con tecnologías vigentes (LED, QLED/QNED, OLED, Mini LED), GTIN válido y sin combos quedan **2.387 televisores en alcance**. La mayoría son LG (643), Samsung (617), Kalley, Hyundai, Challenger, Sony, TCL y Panasonic.
@@ -33,8 +33,6 @@ Los no emparejados son, casi todos, **marcas que Alkosto no vende**: Caixun, His
 **Coincidencia entre cadenas** (sin Éxito, que se medirá con Playwright en la Etapa 2):
 - 20 EAN están a la vez en Jumbo y en Olímpica.
 - **52 de los 91 EAN están en dos o más cadenas**, y 14 en las tres.
-
-Con iPhone, la cifra comparable era de apenas unos pocos productos.
 
 **Éxito:** el sitemap expone `https://www.exito.com/tecnologia/televisores` y una página por marca (`/televisores-lg`, `/televisores-samsung`…). Son páginas permitidas por robots.txt y se capturarán con Playwright.
 

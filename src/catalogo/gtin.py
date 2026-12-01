@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Normalización y validación de códigos GTIN (EAN-13, UPC-A, GTIN-14).
 
-Apple publica sus equipos con UPC-A (12 dígitos); las tiendas los muestran a veces
-con un cero a la izquierda (13 dígitos). Para emparejar se normaliza todo a GTIN-14.
+Algunos fabricantes publican sus equipos con UPC-A (12 dígitos), y las tiendas los muestran a
+veces con un cero a la izquierda (13 dígitos). Para emparejar se normaliza todo a GTIN-14.
 """
 import re
 

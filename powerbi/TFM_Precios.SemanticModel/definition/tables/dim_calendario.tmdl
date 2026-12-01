@@ -108,6 +108,14 @@ table dim_calendario
 
 		annotation SummarizationSetBy = User
 
+	column es_ultimo_dia
+		dataType: boolean
+		lineageTag: 853fd001-0d44-5506-9795-0361eae2de08
+		summarizeBy: none
+		sourceColumn: es_ultimo_dia
+
+		annotation SummarizationSetBy = User
+
 	partition dim_calendario = m
 		mode: import
 		source =

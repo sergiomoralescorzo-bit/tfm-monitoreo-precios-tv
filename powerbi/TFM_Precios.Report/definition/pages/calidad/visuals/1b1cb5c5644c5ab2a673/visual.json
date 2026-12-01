@@ -3,7 +3,7 @@
   "name": "1b1cb5c5644c5ab2a673",
   "position": {
     "x": 24,
-    "y": 76,
+    "y": 116,
     "z": 2000,
     "height": 64,
     "width": 598,
@@ -28,7 +28,8 @@
               },
               "queryRef": "dim_calendario.fecha",
               "nativeQueryRef": "fecha",
-              "active": true
+              "active": true,
+              "displayName": "Fecha"
             }
           ]
         }

@@ -3,7 +3,7 @@
   "name": "abe8b627557d515898cb",
   "position": {
     "x": 522,
-    "y": 152,
+    "y": 192,
     "z": 12000,
     "height": 84,
     "width": 237,
@@ -24,12 +24,12 @@
                       "Entity": "fact_precio_diario"
                     }
                   },
-                  "Property": "Precio mínimo"
+                  "Property": "Menor precio vigente"
                 }
               },
-              "queryRef": "fact_precio_diario.Precio mínimo",
-              "nativeQueryRef": "Precio mínimo",
-              "displayName": "Precio más bajo"
+              "queryRef": "fact_precio_diario.Menor precio vigente",
+              "nativeQueryRef": "Menor precio vigente",
+              "displayName": "Menor precio vigente"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Precio más bajo'"
+                  "Value": "'Menor precio vigente'"
                 }
               }
             }
@@ -89,7 +89,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Menor precio de venta con stock en el periodo y con los filtros seleccionados, en pesos colombianos.'"
+                  "Value": "'Menor precio con existencias en la última captura de cada tienda dentro del periodo: se puede comprar hoy.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Menor precio vigente'"
                 }
               }
             }

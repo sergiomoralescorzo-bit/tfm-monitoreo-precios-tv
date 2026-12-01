@@ -6,7 +6,7 @@ model Model
 		legacyRedirects
 		returnErrorValuesAsNull
 
-annotation PBI_QueryOrder = ["Servidor", "BaseDatos", "dim_producto", "dim_tienda", "dim_calendario", "fact_precio_diario", "fact_ejecucion", "kpi_brecha_precio", "kpi_calidad_captura", "fact_evento_comercial"]
+annotation PBI_QueryOrder = ["Servidor", "BaseDatos", "dim_producto", "dim_tienda", "dim_calendario", "fact_precio_diario", "fact_ejecucion", "kpi_brecha_precio", "kpi_brecha_cadena", "kpi_calidad_captura", "fact_evento_comercial"]
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
@@ -18,6 +18,7 @@ ref table dim_calendario
 ref table fact_precio_diario
 ref table fact_ejecucion
 ref table kpi_brecha_precio
+ref table kpi_brecha_cadena
 ref table kpi_calidad_captura
 ref table fact_evento_comercial
 

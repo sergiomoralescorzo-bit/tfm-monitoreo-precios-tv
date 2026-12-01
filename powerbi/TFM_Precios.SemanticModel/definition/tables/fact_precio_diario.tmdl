@@ -319,6 +319,249 @@ table fact_precio_diario
 
 		annotation SummarizationSetBy = User
 
+	/// Periodo y filtros activos de la página, en una línea.
+	measure 'Texto filtros activos' =
+			VAR _ini = CALCULATE ( MIN ( fact_precio_diario[fecha_key] ), REMOVEFILTERS ( dim_tienda ), REMOVEFILTERS ( dim_producto ) )
+			VAR _fin = CALCULATE ( MAX ( fact_precio_diario[fecha_key] ), REMOVEFILTERS ( dim_tienda ), REMOVEFILTERS ( dim_producto ) )
+			VAR _t = IF ( ISFILTERED ( dim_tienda[tienda] ), CONCATENATEX ( VALUES ( dim_tienda[tienda] ), dim_tienda[tienda], ", ", dim_tienda[tienda], ASC ), "todas" )
+			VAR _m = IF ( ISFILTERED ( dim_producto[marca] ), CONCATENATEX ( VALUES ( dim_producto[marca] ), dim_producto[marca], ", ", dim_producto[marca], ASC ), "todas" )
+			VAR _p = IF ( ISFILTERED ( dim_producto[pulgadas] ), CONCATENATEX ( VALUES ( dim_producto[pulgadas] ), dim_producto[pulgadas], ", ", dim_producto[pulgadas], ASC ), "todas" )
+			VAR _te = IF ( ISFILTERED ( dim_producto[tecnologia] ), CONCATENATEX ( VALUES ( dim_producto[tecnologia] ), dim_producto[tecnologia], ", ", dim_producto[tecnologia], ASC ), "todas" )
+			RETURN
+			    IF ( NOT ISBLANK ( _ini ),
+			        "Periodo: " & FORMAT ( DATE ( INT ( _ini / 10000 ), MOD ( INT ( _ini / 100 ), 100 ), MOD ( _ini, 100 ) ), "dd/mm/yyyy" ) & " a " & FORMAT ( DATE ( INT ( _fin / 10000 ), MOD ( INT ( _fin / 100 ), 100 ), MOD ( _fin, 100 ) ), "dd/mm/yyyy" )
+			            & "  ·  Tiendas: " & _t & "  ·  Marcas: " & _m & "  ·  Pulgadas: " & _p & "  ·  Tecnología: " & _te,
+			        "Sin datos para los filtros elegidos" )
+		displayFolder: Navegación
+		lineageTag: 2809a102-3bda-543b-bb64-acf550829378
+
+	/// Fecha (aaaammdd) de la última captura con datos de la tienda dentro del periodo elegido.
+	measure 'Fecha última captura tienda' = CALCULATE ( MAX ( fact_precio_diario[fecha_key] ), ALLSELECTED ( dim_calendario ), REMOVEFILTERS ( dim_producto ) )
+		formatString: 0
+		displayFolder: Vista general
+		lineageTag: 3e6de17c-521d-50a8-8174-1532acd492a0
+
+	/// Menor precio con existencias en la última captura de cada tienda dentro del periodo (precio que se puede comprar hoy).
+	measure 'Menor precio vigente' =
+			MINX (
+			    DISTINCT ( dim_tienda[tienda_key] ),
+			    VAR _u = [Fecha última captura tienda]
+			    RETURN CALCULATE ( [Precio mínimo], REMOVEFILTERS ( dim_calendario ), dim_calendario[fecha_key] = _u )
+			)
+		formatString: \$ #,0
+		displayFolder: Vista general
+		lineageTag: 974b2de0-0d04-5b04-839d-a58e1309f2c1
+
+	/// Tiendas que ofrecen el precio vigente; si hay empate se listan todas.
+	measure 'Tiendas precio vigente' =
+			VAR _p = [Menor precio vigente]
+			RETURN
+			    IF ( NOT ISBLANK ( _p ),
+			        CONCATENATEX (
+			            FILTER ( DISTINCT ( dim_tienda[tienda] ),
+			                VAR _u = [Fecha última captura tienda]
+			                RETURN CALCULATE ( COUNTROWS ( fact_precio_diario ), REMOVEFILTERS ( dim_calendario ), dim_calendario[fecha_key] = _u,
+			                    fact_precio_diario[precio_venta] = _p, fact_precio_diario[disponible] = TRUE () ) > 0 ),
+			            dim_tienda[tienda], ", ", dim_tienda[tienda], ASC ) )
+		displayFolder: Vista general
+		lineageTag: 4e744ff5-d974-5622-94de-ebaab4a8b0b9
+
+	/// Con existencias, sin existencias o no observado en la última captura de su tienda.
+	measure 'Estado de la oferta' =
+			VAR _vig = [Menor precio vigente]
+			VAR _ult = [Última fecha con precio]
+			VAR _obs = SUMX ( DISTINCT ( dim_tienda[tienda_key] ), VAR _u = [Fecha última captura tienda] RETURN
+			    CALCULATE ( COUNTROWS ( fact_precio_diario ), REMOVEFILTERS ( dim_calendario ), dim_calendario[fecha_key] = _u ) )
+			VAR _txt = IF ( NOT ISBLANK ( _ult ), " (último precio: " & FORMAT ( DATE ( INT ( _ult / 10000 ), MOD ( INT ( _ult / 100 ), 100 ), MOD ( _ult, 100 ) ), "dd/mm/yyyy" ) & ")" )
+			RETURN
+			    SWITCH ( TRUE (),
+			        NOT ISBLANK ( _vig ), "Con existencias",
+			        _obs > 0, "Sin existencias en la última captura" & _txt,
+			        NOT ISBLANK ( _ult ), "No observado en la última captura" & _txt,
+			        "Sin precio en el periodo" )
+		displayFolder: Vista general
+		lineageTag: a9e44985-a45b-5b30-848c-96a9d503f490
+
+	/// Fecha del último precio con existencias dentro del periodo.
+	measure 'Fecha último precio' =
+			VAR _k = [Última fecha con precio]
+			RETURN IF ( NOT ISBLANK ( _k ), FORMAT ( DATE ( INT ( _k / 10000 ), MOD ( INT ( _k / 100 ), 100 ), MOD ( _k, 100 ) ), "dd/mm/yyyy" ) )
+		displayFolder: Vista general
+		lineageTag: 09270126-7a4b-5f34-a341-d7df9c579f8f
+
+	/// Productos distintos con al menos una oferta con existencias en el periodo.
+	measure 'Productos con existencias' = CALCULATE ( [Productos], fact_precio_diario[disponible] = TRUE () )
+		formatString: #,0
+		displayFolder: Vista general
+		lineageTag: bed0c334-f1d0-56dc-a8ab-6756e34ed2bd
+
+	/// Productos con existencias en la última captura de alguna tienda dentro del periodo.
+	measure 'Productos con existencias vigentes' = COUNTROWS ( FILTER ( VALUES ( fact_precio_diario[producto_key] ), NOT ISBLANK ( [Menor precio vigente] ) ) )
+		formatString: #,0
+		displayFolder: Vista general
+		lineageTag: 8aeac9e0-2b0f-52e7-a95a-5a4ff6ad0d62
+
+	/// Productos con precio · con existencias · comparados entre dos o más cadenas.
+	measure 'Embudo de cobertura' =
+			FORMAT ( [Productos], "#,0" ) & " · " & FORMAT ( [Productos con existencias], "#,0" ) & " · "
+			    & FORMAT ( [Productos comparados], "#,0" )
+		displayFolder: Vista general
+		lineageTag: cc7b7985-0407-5191-9db9-77ade9b4f513
+
+	/// Precio más bajo con existencias de todo el periodo, con el producto, la tienda y la fecha.
+	measure 'Mínimo del periodo (detalle)' =
+			VAR _p = [Precio mínimo]
+			VAR _filas = CALCULATETABLE ( SUMMARIZE ( fact_precio_diario, dim_producto[marca], dim_producto[referencia], dim_tienda[tienda], fact_precio_diario[fecha_key] ),
+			    fact_precio_diario[disponible] = TRUE (), fact_precio_diario[precio_venta] = _p )
+			VAR _f = TOPN ( 1, _filas, fact_precio_diario[fecha_key], ASC, dim_tienda[tienda], ASC )
+			VAR _k = MAXX ( _f, fact_precio_diario[fecha_key] )
+			RETURN
+			    IF ( NOT ISBLANK ( _p ),
+			        FORMAT ( _p, "$ #,0" ) & " · " & MAXX ( _f, dim_producto[marca] ) & " " & MAXX ( _f, dim_producto[referencia] )
+			            & " · " & MAXX ( _f, dim_tienda[tienda] ) & " · " & FORMAT ( DATE ( INT ( _k / 10000 ), MOD ( INT ( _k / 100 ), 100 ), MOD ( _k, 100 ) ), "dd/mm/yyyy" ) )
+		displayFolder: Vista general
+		lineageTag: 73b9d9b3-4d75-518b-bd4d-50e7fa7230df
+
+	/// Producto-tienda-días con existencias.
+	measure 'Con existencias' = CALCULATE ( COUNTROWS ( fact_precio_diario ), fact_precio_diario[disponible] = TRUE () )
+		formatString: #,0
+		displayFolder: Detector
+		lineageTag: 5934c410-4937-532c-8cc0-f17899863ade
+
+	/// Con existencias y precio de lista mayor que el de venta.
+	measure 'Con descuento anunciado' = CALCULATE ( COUNTROWS ( fact_precio_diario ), fact_precio_diario[disponible] = TRUE (), NOT ISBLANK ( fact_precio_diario[descuento_pct] ) )
+		formatString: #,0
+		displayFolder: Detector
+		lineageTag: c873c69a-c6a8-5585-85e0-f5ff222746e2
+
+	/// Con existencias y sin precio de lista mayor que el de venta.
+	measure 'Sin descuento anunciado' = [Con existencias] - [Con descuento anunciado]
+		formatString: #,0
+		displayFolder: Detector
+		lineageTag: 82753481-7902-5cf1-a966-1163d3433b3d
+
+	/// Con descuento anunciado pero con menos de 20 días observados con existencias en los 30 días anteriores.
+	measure 'Historial insuficiente' =
+			CALCULATE ( COUNTROWS ( fact_precio_diario ), fact_precio_diario[disponible] = TRUE (), NOT ISBLANK ( fact_precio_diario[descuento_pct] ),
+			    ISBLANK ( fact_precio_diario[descuento_sin_respaldo] ) )
+		formatString: #,0
+		displayFolder: Detector
+		lineageTag: e420ffbd-fee2-56cd-a1ac-fd2ae03238ed
+
+	/// Ofertas evaluables cuyo descuento anunciado no supera al respaldado en más de 5 puntos.
+	measure 'Respaldados' = CALCULATE ( COUNTROWS ( fact_precio_diario ), fact_precio_diario[descuento_sin_respaldo] == FALSE () )
+		formatString: #,0
+		displayFolder: Detector
+		lineageTag: a79e9473-361b-53aa-b3ff-1c172e89558f
+
+	/// Descuentos sin respaldo y su proporción sobre las ofertas evaluables.
+	measure 'Sin respaldo (texto)' =
+			IF ( [Ofertas evaluables] > 0,
+			    FORMAT ( [Descuentos sin respaldo], "#,0" ) & " (" & FORMAT ( [% sin respaldo] * 100, "0.0" ) & " %)" )
+		displayFolder: Detector
+		lineageTag: a84ad387-6a7e-53b7-a54d-63e630d9711b
+
+	/// Con existencias → con descuento anunciado → evaluables → sin respaldo.
+	measure 'Embudo del detector' =
+			FORMAT ( [Con existencias], "#,0" ) & " → " & FORMAT ( [Con descuento anunciado], "#,0" ) & " → "
+			    & FORMAT ( [Ofertas evaluables], "#,0" ) & " → " & FORMAT ( [Descuentos sin respaldo], "#,0" )
+		displayFolder: Detector
+		lineageTag: 0ec6810d-6f5b-5c7b-8a1c-d003d8df4a02
+
+	/// Título dinámico del gráfico por tienda.
+	measure 'Título estado del detector' = "Estado del detector por tienda · con existencias → con descuento → evaluables → sin respaldo: " & [Embudo del detector]
+		displayFolder: Detector
+		lineageTag: eb2dcca4-857e-568c-bfd2-51c78c55df12
+
+	/// Descuento anunciado menos descuento frente al mínimo de 30 días, en puntos porcentuales.
+	measure 'Diferencia (pp)' =
+			VAR _r = AVERAGE ( fact_precio_diario[descuento_respaldado] )
+			RETURN IF ( NOT ISBLANK ( _r ), ( AVERAGE ( fact_precio_diario[descuento_pct] ) - _r ) * 100 )
+		formatString: 0.0" pp"
+		displayFolder: Detector
+		lineageTag: a5d2288d-909d-5b5f-8c1f-70113c26c6cb
+
+	/// Categoría de la oferta en el detector.
+	measure 'Estado del detector' =
+			IF ( COUNTROWS ( fact_precio_diario ) = 1,
+			    VAR _d = SELECTEDVALUE ( fact_precio_diario[disponible] )
+			    VAR _a = SELECTEDVALUE ( fact_precio_diario[descuento_pct] )
+			    VAR _s = SELECTEDVALUE ( fact_precio_diario[descuento_sin_respaldo] )
+			    RETURN SWITCH ( TRUE (), _d = FALSE (), "Sin existencias", ISBLANK ( _a ), "Sin descuento anunciado",
+			        ISBLANK ( _s ), "Historial insuficiente", _s = TRUE (), "Sin respaldo", "Respaldado" ) )
+		displayFolder: Detector
+		lineageTag: 54429b61-c99d-5fd2-954f-1100937f0aea
+
+	column fecha_anterior_key
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 95f8f42d-4484-59f8-9209-720d0f12db7b
+		summarizeBy: none
+		sourceColumn: fecha_anterior_key
+
+		annotation SummarizationSetBy = User
+
+	column precio_anterior
+		dataType: int64
+		formatString: \$ #,0
+		lineageTag: e40bad8f-1a2a-50a1-ae1e-1400249e993d
+		summarizeBy: none
+		sourceColumn: precio_anterior
+
+		annotation SummarizationSetBy = User
+
+	column disponible_anterior
+		dataType: boolean
+		lineageTag: 59fee328-a3c9-5517-a42d-f24761bbec1f
+		summarizeBy: none
+		sourceColumn: disponible_anterior
+
+		annotation SummarizationSetBy = User
+
+	column dias_desde_anterior
+		dataType: int64
+		formatString: 0
+		lineageTag: f789325b-9d48-5f22-93f4-9ced38af042c
+		summarizeBy: none
+		sourceColumn: dias_desde_anterior
+
+		annotation SummarizationSetBy = User
+
+	column estado_detector
+		dataType: string
+		lineageTag: 319289b4-fd3b-517b-bb0f-e0e06705d98b
+		summarizeBy: none
+		sourceColumn: estado_detector
+
+		annotation SummarizationSetBy = User
+
+	column fecha_precio_referencia
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 9119fbbe-12f5-5667-9137-d6391e1f629a
+		summarizeBy: none
+		sourceColumn: fecha_precio_referencia
+
+		annotation SummarizationSetBy = User
+
+	/// Variación del precio de los mismos modelos frente a su observación anterior (con existencias en ambas, a 3 días o menos y sin precios atípicos).
+	measure 'Variación mismos modelos %' =
+			VAR _pares = FILTER ( fact_precio_diario, fact_precio_diario[disponible] == TRUE () && fact_precio_diario[disponible_anterior] == TRUE ()
+			    && fact_precio_diario[dias_desde_anterior] <= 3 && ISBLANK ( fact_precio_diario[motivos_atipico] ) )
+			RETURN DIVIDE ( SUMX ( _pares, fact_precio_diario[precio_venta] ), SUMX ( _pares, fact_precio_diario[precio_anterior] ) ) - 1
+		formatString: 0.0%
+		displayFolder: Evolución
+		lineageTag: 4ebdecbb-683a-5dde-963c-cba6e7d8f37e
+
+	/// Ofertas que entran en la variación de los mismos modelos.
+	measure 'Pares comparados' =
+			COUNTROWS ( FILTER ( fact_precio_diario, fact_precio_diario[disponible] == TRUE () && fact_precio_diario[disponible_anterior] == TRUE ()
+			    && fact_precio_diario[dias_desde_anterior] <= 3 && ISBLANK ( fact_precio_diario[motivos_atipico] ) ) )
+		formatString: #,0
+		displayFolder: Evolución
+		lineageTag: 39fc412d-f535-572f-86bb-8adc01c8e353
+
 	partition fact_precio_diario = m
 		mode: import
 		source =

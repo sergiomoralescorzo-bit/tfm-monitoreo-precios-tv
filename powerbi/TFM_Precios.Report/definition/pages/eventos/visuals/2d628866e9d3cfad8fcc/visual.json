@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "2d628866e9d3cfad8fcc",
   "position": {
-    "x": 852,
-    "y": 152,
+    "x": 904,
+    "y": 192,
     "z": 14000,
     "height": 84,
-    "width": 195,
+    "width": 168,
     "tabOrder": 14000
   },
   "visual": {
@@ -29,7 +29,7 @@
               },
               "queryRef": "fact_evento_comercial.Productos nuevos",
               "nativeQueryRef": "Productos nuevos",
-              "displayName": "Nuevos"
+              "displayName": "Vistos por primera vez"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Nuevos'"
+                  "Value": "'Vistos por primera vez'"
                 }
               }
             }
@@ -89,7 +89,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Primera observación de la oferta en la tienda, con existencias.'"
+                  "Value": "'Primera observación de la oferta con existencias en la tienda.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Vistos por primera vez'"
                 }
               }
             }

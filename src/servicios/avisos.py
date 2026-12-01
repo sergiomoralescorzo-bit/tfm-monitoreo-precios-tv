@@ -26,6 +26,7 @@ NOMBRES = {
     "FIN_PROMOCION": "Fin de promoción",
     "PRODUCTO_NUEVO": "Producto nuevo",
     "DESCUENTO_SIN_RESPALDO": "Descuento sin respaldo en el historial",
+    "DESAPARECIDO": "Desaparecido de la tienda",
 }
 PIE = ("Resumen generado con plantillas a partir de la capa oro del sistema de monitoreo de precios "
        "(TFM). Cada cifra puede verificarse en el tablero. Un descuento sin respaldo en el historial es una "
@@ -117,6 +118,8 @@ def _linea_evento_sola(e: dict) -> str:
                 f"el descuento es de {pct(e['descuento_respaldado'])}")
     if t == "PRODUCTO_NUEVO":
         return f"{base}: {pesos(e['precio_actual'])}"
+    if t == "DESAPARECIDO":
+        return f"{base}: ya no aparece en la captura; último precio {pesos(e['precio_anterior'])}"
     return base
 
 

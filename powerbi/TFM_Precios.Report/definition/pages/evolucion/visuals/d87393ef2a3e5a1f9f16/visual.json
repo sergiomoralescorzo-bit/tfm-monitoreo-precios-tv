@@ -3,7 +3,7 @@
   "name": "d87393ef2a3e5a1f9f16",
   "position": {
     "x": 358,
-    "y": 76,
+    "y": 116,
     "z": 4000,
     "height": 64,
     "width": 135,
@@ -28,7 +28,8 @@
               },
               "queryRef": "dim_producto.pulgadas",
               "nativeQueryRef": "pulgadas",
-              "active": true
+              "active": true,
+              "displayName": "Pulgadas"
             }
           ]
         }

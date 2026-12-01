@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "c4041106477551179dd3",
   "position": {
-    "x": 957,
-    "y": 152,
+    "x": 765,
+    "y": 192,
     "z": 13000,
     "height": 84,
-    "width": 299,
+    "width": 232,
     "tabOrder": 13000
   },
   "visual": {
@@ -29,7 +29,7 @@
               },
               "queryRef": "kpi_brecha_precio.Brecha promedio $",
               "nativeQueryRef": "Brecha promedio $",
-              "displayName": "Diferencia promedio (COP)"
+              "displayName": "Diferencia promedio por producto-día (COP)"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Diferencia promedio (COP)'"
+                  "Value": "'Diferencia promedio por producto-día (COP)'"
                 }
               }
             }
@@ -89,7 +89,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Diferencia promedio en pesos entre la cadena más cara y la más barata, para el mismo televisor y día.'"
+                  "Value": "'Precio más alto − más bajo entre cadenas, promedio por producto-día.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Diferencia promedio por producto-día (COP)'"
                 }
               }
             }

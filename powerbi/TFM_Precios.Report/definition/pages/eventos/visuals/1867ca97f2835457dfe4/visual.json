@@ -3,7 +3,7 @@
   "name": "1867ca97f2835457dfe4",
   "position": {
     "x": 640,
-    "y": 248,
+    "y": 288,
     "z": 21000,
     "height": 214,
     "width": 616,
@@ -28,7 +28,8 @@
               },
               "queryRef": "dim_tienda.tienda",
               "nativeQueryRef": "tienda",
-              "active": true
+              "active": true,
+              "displayName": "Tienda"
             }
           ]
         },
@@ -65,8 +66,26 @@
             },
             "text": {
               "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_evento_comercial"
+                    }
+                  },
+                  "Property": "Título eventos"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
                 "Literal": {
-                  "Value": "'Eventos por tienda'"
+                  "Value": "'Tienda, Eventos'"
                 }
               }
             }

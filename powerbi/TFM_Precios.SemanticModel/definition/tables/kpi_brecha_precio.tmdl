@@ -116,6 +116,119 @@ table kpi_brecha_precio
 
 		annotation SummarizationSetBy = User
 
+	/// Filas producto × día con dos o más cadenas con existencias. Es la unidad de los promedios de esta página.
+	measure 'Producto-días comparados' = COUNTROWS ( kpi_brecha_precio )
+		formatString: #,0
+		displayFolder: Brecha entre cadenas
+		lineageTag: 63858f99-53f5-56ad-bf7e-9408996d8f88
+
+	/// Producto-días en que todas las cadenas tenían el mismo precio.
+	measure 'Producto-días con empate' = IF ( NOT ISBLANK ( COUNTROWS ( kpi_brecha_precio ) ), CALCULATE ( COUNTROWS ( kpi_brecha_precio ), kpi_brecha_precio[brecha_abs] = 0 ) + 0 )
+		formatString: #,0
+		displayFolder: Brecha entre cadenas
+		lineageTag: 9d5c355b-99b4-536e-bee0-86544e96819c
+
+	/// Producto-días con empate y su proporción.
+	measure 'Empates (texto)' =
+			VAR _n = [Producto-días con empate]
+			VAR _d = [Producto-días comparados]
+			RETURN IF ( _d > 0, FORMAT ( _n, "#,0" ) & " (" & FORMAT ( DIVIDE ( _n, _d ) * 100, "0.0" ) & " %)" )
+		displayFolder: Brecha entre cadenas
+		lineageTag: 0823029a-87c6-58e3-a089-8d3d78e2378a
+
+	/// Promedio de la brecha de cada producto, cada producto con el mismo peso.
+	measure 'Brecha promedio por producto %' = AVERAGEX ( VALUES ( kpi_brecha_precio[producto_key] ), CALCULATE ( AVERAGE ( kpi_brecha_precio[brecha_pct] ) ) )
+		formatString: 0.0%
+		displayFolder: Brecha entre cadenas
+		lineageTag: 348c7e44-fe66-51ba-ae28-9d2a6f43ec36
+
+	/// Promedio de la diferencia en pesos de cada producto, cada producto con el mismo peso.
+	measure 'Diferencia promedio por producto' = AVERAGEX ( VALUES ( kpi_brecha_precio[producto_key] ), CALCULATE ( AVERAGE ( kpi_brecha_precio[brecha_abs] ) ) )
+		formatString: \$ #,0
+		displayFolder: Brecha entre cadenas
+		lineageTag: e4a71c33-e464-5ffe-9ba7-ce8db6f314e1
+
+	/// Producto-días en que la cadena tuvo el menor precio sin empate.
+	measure 'Veces más barata sola' = CALCULATE ( [Veces más barata], kpi_brecha_precio[brecha_abs] > 0 )
+		formatString: #,0
+		displayFolder: Brecha entre cadenas
+		lineageTag: 8d980067-14f3-5deb-a935-7aa7c6804ac3
+
+	column n_cadenas_en_minimo
+		dataType: int64
+		formatString: 0
+		lineageTag: 1e2feb67-6026-5f64-82d9-c73e980eb5b0
+		summarizeBy: none
+		sourceColumn: n_cadenas_en_minimo
+
+		annotation SummarizationSetBy = User
+
+	column cadenas_en_minimo
+		dataType: string
+		lineageTag: fcc821af-4c51-5451-b643-95f26257ed5f
+		summarizeBy: none
+		sourceColumn: cadenas_en_minimo
+
+		annotation SummarizationSetBy = User
+
+	column cadena_mas_barata_unica
+		dataType: string
+		lineageTag: bb45793c-6f37-5be5-adb8-3d28cac3f47b
+		summarizeBy: none
+		sourceColumn: cadena_mas_barata_unica
+
+		annotation SummarizationSetBy = User
+
+	column cadena_mas_cara
+		dataType: string
+		lineageTag: 37d0c0f8-13b1-52dd-9c70-650ea024d4b1
+		summarizeBy: none
+		sourceColumn: cadena_mas_cara
+
+		annotation SummarizationSetBy = User
+
+	column tiendas_min
+		dataType: string
+		lineageTag: d3139dfc-0126-59dc-8603-1061084fff77
+		summarizeBy: none
+		sourceColumn: tiendas_min
+
+		annotation SummarizationSetBy = User
+
+	column url_min
+		dataType: string
+		dataCategory: WebUrl
+		lineageTag: 1fa73b62-46a3-505a-911c-a0cd6befbef5
+		summarizeBy: none
+		sourceColumn: url_min
+
+		annotation SummarizationSetBy = User
+
+	column tiendas_max
+		dataType: string
+		lineageTag: 05cea64b-6dee-502c-8476-512abd335527
+		summarizeBy: none
+		sourceColumn: tiendas_max
+
+		annotation SummarizationSetBy = User
+
+	column url_max
+		dataType: string
+		dataCategory: WebUrl
+		lineageTag: 66c034fe-3f29-5141-a5d5-0fbcb4a60ca0
+		summarizeBy: none
+		sourceColumn: url_max
+
+		annotation SummarizationSetBy = User
+
+	column es_empate
+		dataType: boolean
+		lineageTag: af664e88-f792-5fd7-8dc8-5dc3ca4a3c1b
+		summarizeBy: none
+		sourceColumn: es_empate
+
+		annotation SummarizationSetBy = User
+
 	partition kpi_brecha_precio = m
 		mode: import
 		source =

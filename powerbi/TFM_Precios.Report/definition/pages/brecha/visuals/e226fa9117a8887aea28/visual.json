@@ -28,7 +28,7 @@
               },
               "queryRef": "fact_precio_diario.Última actualización",
               "nativeQueryRef": "Última actualización",
-              "displayName": "Última actualización"
+              "displayName": "Datos hasta"
             }
           ]
         }
@@ -179,6 +179,19 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Datos hasta'"
                 }
               }
             }

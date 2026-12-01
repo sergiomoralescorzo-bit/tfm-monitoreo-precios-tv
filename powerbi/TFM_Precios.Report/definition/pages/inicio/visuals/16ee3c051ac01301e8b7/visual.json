@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "16ee3c051ac01301e8b7",
   "position": {
-    "x": 648,
-    "y": 164,
+    "x": 440,
+    "y": 200,
     "z": 2001,
-    "height": 214,
-    "width": 608,
+    "height": 176,
+    "width": 400,
     "tabOrder": 2001
   },
   "visual": {
@@ -32,9 +32,9 @@
               {
                 "textRuns": [
                   {
-                    "value": "Brechas entre cadenas",
+                    "value": "Brecha entre cadenas",
                     "textStyle": {
-                      "fontSize": "18pt",
+                      "fontSize": "16pt",
                       "color": "#14365D",
                       "fontFamily": "Segoe UI Semibold",
                       "fontWeight": "bold"
@@ -46,7 +46,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Cuánto cambia el precio del mismo televisor entre cadenas, por marca y por tamaño.",
+                    "value": "Cuánto cambia el precio del mismo televisor entre cadenas y qué cadena gana.",
                     "textStyle": {
                       "fontSize": "11pt",
                       "color": "#5B6B7C",

@@ -3,7 +3,7 @@
   "name": "663fcac21c8e51ca98ec",
   "position": {
     "x": 1020,
-    "y": 152,
+    "y": 192,
     "z": 14000,
     "height": 84,
     "width": 236,
@@ -21,15 +21,15 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "kpi_calidad_captura"
+                      "Entity": "kpi_brecha_precio"
                     }
                   },
-                  "Property": "Emparejamiento %"
+                  "Property": "Brecha promedio %"
                 }
               },
-              "queryRef": "kpi_calidad_captura.Emparejamiento %",
-              "nativeQueryRef": "Emparejamiento %",
-              "displayName": "Emparejamiento"
+              "queryRef": "kpi_brecha_precio.Brecha promedio %",
+              "nativeQueryRef": "Brecha promedio %",
+              "displayName": "Brecha promedio por producto-día"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Emparejamiento'"
+                  "Value": "'Brecha promedio por producto-día'"
                 }
               }
             }
@@ -89,7 +89,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Porcentaje de ofertas con stock identificadas como un producto del maestro de televisores (por EAN o por referencia). Meta: 80 %.'"
+                  "Value": "'Promedio de (precio más alto − más bajo) / más bajo entre cadenas, por producto y día comparado.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Brecha promedio por producto-día'"
                 }
               }
             }

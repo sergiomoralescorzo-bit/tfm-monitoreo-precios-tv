@@ -46,3 +46,10 @@ relationship ff438dab-0477-5072-89e2-591d8e0193cb
 	fromColumn: fact_evento_comercial.tienda_key
 	toColumn: dim_tienda.tienda_key
 
+relationship 98daa9c3-07cd-552c-a309-2da6bfbe8ae2
+	fromColumn: kpi_brecha_cadena.fecha_key
+	toColumn: dim_calendario.fecha_key
+
+relationship fab9bd1d-6719-5503-a4df-e1f4fd87cd89
+	fromColumn: kpi_brecha_cadena.producto_key
+	toColumn: dim_producto.producto_key

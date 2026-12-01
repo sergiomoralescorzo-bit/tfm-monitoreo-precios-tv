@@ -3,9 +3,9 @@
   "name": "c0ada46ba92f539cb1d5",
   "position": {
     "x": 436,
-    "y": 248,
+    "y": 288,
     "z": 21000,
-    "height": 448,
+    "height": 210,
     "width": 400,
     "tabOrder": 21000
   },
@@ -53,12 +53,27 @@
                       "Entity": "kpi_brecha_precio"
                     }
                   },
+                  "Property": "Producto-días comparados"
+                }
+              },
+              "queryRef": "kpi_brecha_precio.Producto-días comparados",
+              "nativeQueryRef": "Producto-días comparados",
+              "displayName": "Producto-días"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "kpi_brecha_precio"
+                    }
+                  },
                   "Property": "Brecha promedio %"
                 }
               },
               "queryRef": "kpi_brecha_precio.Brecha promedio %",
               "nativeQueryRef": "Brecha promedio %",
-              "displayName": "Brecha promedio"
+              "displayName": "Brecha promedio por producto-día"
             },
             {
               "field": {
@@ -73,7 +88,7 @@
               },
               "queryRef": "kpi_brecha_precio.Brecha promedio $",
               "nativeQueryRef": "Brecha promedio $",
-              "displayName": "Diferencia promedio"
+              "displayName": "Diferencia promedio por producto-día"
             }
           ]
         }
@@ -301,7 +316,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Brecha promedio por tamaño'"
+                  "Value": "'Brecha por tamaño · ponderar por «Producto-días» reproduce las tarjetas'"
                 }
               }
             },
@@ -316,6 +331,19 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Brecha por tamaño · ponderar por «Producto-días» reproduce las tarjetas'"
                 }
               }
             }

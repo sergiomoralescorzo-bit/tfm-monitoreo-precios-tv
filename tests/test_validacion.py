@@ -53,8 +53,14 @@ def test_marcar_compara_con_dos_o_mas_cadenas_con_stock():
            precio(1, "exito", "E", 41_000_000), precio(1, "olimpica", "O", 1_000_000, disponible=False)]
     marcadas = {f["sitio"]: f["motivos_atipico"] for f in atipicos.marcar(dia)}
     assert marcadas == {"alkosto": "LEJOS_DE_OTRAS_CADENAS", "jumbo": None, "exito": None, "olimpica": None}
-    dos = [precio(1, "alkosto", "A", 1_500_000), precio(1, "exito", "E", 3_200_000)]
-    assert all(f["motivos_atipico"] is None for f in atipicos.marcar(dos))
+    # Con una sola cadena más solo se marca el sitio que no publica precio de lista (patrón de una lista
+    # publicada como venta); si los dos publican lista, ninguno.
+    dos = [precio(1, "alkosto", "A", 1_500_000, lista=1_800_000), precio(1, "exito", "E", 3_200_000)]
+    assert {f["sitio"]: f["motivos_atipico"] for f in atipicos.marcar(dos)} == {
+        "alkosto": None, "exito": "LEJOS_DE_OTRAS_CADENAS"}
+    dos_con_lista = [precio(1, "alkosto", "A", 1_500_000, lista=1_800_000),
+                     precio(1, "exito", "E", 3_200_000, lista=3_500_000)]
+    assert all(f["motivos_atipico"] is None for f in atipicos.marcar(dos_con_lista))
 
 
 def test_marcar_cambio_brusco_frente_al_dia_anterior():
@@ -155,3 +161,29 @@ def test_resumen_metas_identificacion():
     assert filas["Identificación correcta (H1)"]["valor"] == 0.75
     assert filas["Identificación correcta (H1)"]["cumple"] == "No"
     assert filas["Precisión del emparejamiento"]["valor"] == 0.9
+
+
+def test_marcar_cambio_brusco_persiste_mientras_no_cambie_el_precio():
+    # Caixun de Olímpica (19-nov-2026): sube de 1.299.900 a 3.699.900 y se queda ahí varios días.
+    serie = [precio(1, "olimpica", "O", 1_299_900), precio(2, "olimpica", "O", 3_699_900),
+             precio(3, "olimpica", "O", 3_699_900), precio(4, "olimpica", "O", 3_699_900, disponible=False),
+             precio(5, "olimpica", "O", 3_699_900), precio(6, "olimpica", "O", 1_399_900)]
+    motivos = {f["fecha"]: f["motivos_atipico"] for f in atipicos.marcar(serie)}
+    assert motivos[2] == motivos[3] == motivos[5] == "CAMBIO_BRUSCO"
+    assert motivos[4] is None              # sin existencias no se evalúa
+    assert motivos[6] is None              # el regreso al precio habitual no se marca
+
+
+def test_marcar_lista_publicada_como_venta():
+    serie = [precio(1, "olimpica", "O", 1_299_900, lista=3_699_900),
+             precio(20, "olimpica", "O", 3_699_900),                 # sin lista y vende al precio tachado
+             precio(20, "jumbo", "J", 1_299_900, lista=1_999_900),   # otra cadena a menos de la mitad
+             precio(25, "olimpica", "O", 3_699_900),                 # sin otra cadena: fin de promoción
+             precio(45, "olimpica", "O", 3_699_900, producto="Q"),   # otro producto: no cuenta
+             precio(60, "olimpica", "O", 3_699_900)]                 # la lista tiene más de 30 días
+    motivos = {(f["producto_key"], f["sitio"], f["fecha"]): f["motivos_atipico"] for f in atipicos.marcar(serie)}
+    motivos = {(p, d): m for (p, s, d), m in motivos.items() if s == "olimpica"}
+    assert "LISTA_COMO_VENTA" in motivos[("P", 20)]
+    assert "LISTA_COMO_VENTA" not in (motivos[("P", 25)] or "")
+    assert motivos[("Q", 45)] is None
+    assert "LISTA_COMO_VENTA" not in (motivos[("P", 60)] or "")

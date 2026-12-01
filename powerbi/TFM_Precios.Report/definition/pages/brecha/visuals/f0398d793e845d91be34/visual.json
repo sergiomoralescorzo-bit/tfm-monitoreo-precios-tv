@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "f0398d793e845d91be34",
   "position": {
-    "x": 848,
-    "y": 470,
+    "x": 436,
+    "y": 510,
     "z": 23000,
     "height": 226,
-    "width": 408,
+    "width": 820,
     "tabOrder": 23000
   },
   "visual": {
@@ -15,6 +15,21 @@
       "queryState": {
         "Values": {
           "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_calendario"
+                    }
+                  },
+                  "Property": "fecha"
+                }
+              },
+              "queryRef": "dim_calendario.fecha",
+              "nativeQueryRef": "fecha",
+              "displayName": "Fecha"
+            },
             {
               "field": {
                 "Column": {
@@ -32,33 +47,168 @@
             },
             {
               "field": {
-                "Measure": {
+                "Column": {
                   "Expression": {
                     "SourceRef": {
                       "Entity": "kpi_brecha_precio"
                     }
                   },
-                  "Property": "Brecha máxima %"
+                  "Property": "precio_min"
                 }
               },
-              "queryRef": "kpi_brecha_precio.Brecha máxima %",
-              "nativeQueryRef": "Brecha máxima %",
-              "displayName": "Brecha máxima"
+              "queryRef": "kpi_brecha_precio.precio_min",
+              "nativeQueryRef": "precio_min",
+              "displayName": "Precio mínimo"
             },
             {
               "field": {
-                "Measure": {
+                "Column": {
                   "Expression": {
                     "SourceRef": {
                       "Entity": "kpi_brecha_precio"
                     }
                   },
-                  "Property": "Brecha promedio $"
+                  "Property": "cadenas_en_minimo"
                 }
               },
-              "queryRef": "kpi_brecha_precio.Brecha promedio $",
-              "nativeQueryRef": "Brecha promedio $",
-              "displayName": "Diferencia promedio"
+              "queryRef": "kpi_brecha_precio.cadenas_en_minimo",
+              "nativeQueryRef": "cadenas_en_minimo",
+              "displayName": "Cadena(s) del mínimo"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "kpi_brecha_precio"
+                    }
+                  },
+                  "Property": "tiendas_min"
+                }
+              },
+              "queryRef": "kpi_brecha_precio.tiendas_min",
+              "nativeQueryRef": "tiendas_min",
+              "displayName": "Tienda(s) del mínimo"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "kpi_brecha_precio"
+                    }
+                  },
+                  "Property": "precio_max"
+                }
+              },
+              "queryRef": "kpi_brecha_precio.precio_max",
+              "nativeQueryRef": "precio_max",
+              "displayName": "Precio máximo"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "kpi_brecha_precio"
+                    }
+                  },
+                  "Property": "cadena_mas_cara"
+                }
+              },
+              "queryRef": "kpi_brecha_precio.cadena_mas_cara",
+              "nativeQueryRef": "cadena_mas_cara",
+              "displayName": "Cadena del máximo"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "kpi_brecha_precio"
+                    }
+                  },
+                  "Property": "tiendas_max"
+                }
+              },
+              "queryRef": "kpi_brecha_precio.tiendas_max",
+              "nativeQueryRef": "tiendas_max",
+              "displayName": "Tienda(s) del máximo"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "kpi_brecha_precio"
+                    }
+                  },
+                  "Property": "n_cadenas"
+                }
+              },
+              "queryRef": "kpi_brecha_precio.n_cadenas",
+              "nativeQueryRef": "n_cadenas",
+              "displayName": "Cadenas"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "kpi_brecha_precio"
+                    }
+                  },
+                  "Property": "brecha_pct"
+                }
+              },
+              "queryRef": "kpi_brecha_precio.brecha_pct",
+              "nativeQueryRef": "brecha_pct",
+              "displayName": "Brecha"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "kpi_brecha_precio"
+                    }
+                  },
+                  "Property": "brecha_abs"
+                }
+              },
+              "queryRef": "kpi_brecha_precio.brecha_abs",
+              "nativeQueryRef": "brecha_abs",
+              "displayName": "Diferencia (COP)"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "kpi_brecha_precio"
+                    }
+                  },
+                  "Property": "url_min"
+                }
+              },
+              "queryRef": "kpi_brecha_precio.url_min",
+              "nativeQueryRef": "url_min",
+              "displayName": "Ficha del mínimo"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "kpi_brecha_precio"
+                    }
+                  },
+                  "Property": "url_max"
+                }
+              },
+              "queryRef": "kpi_brecha_precio.url_max",
+              "nativeQueryRef": "url_max",
+              "displayName": "Ficha del máximo"
             }
           ]
         }
@@ -81,112 +231,6 @@
         ]
       }
     },
-    "objects": {
-      "values": [
-        {
-          "properties": {
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "10D"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "columnHeaders": [
-        {
-          "properties": {
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "10D"
-                }
-              }
-            },
-            "bold": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "wordWrap": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "autoSizeColumnWidth": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "total": [
-        {
-          "properties": {
-            "totals": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "columnWidth": [
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "215D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "dim_producto.descripcion"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "80D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "kpi_brecha_precio.Brecha máxima %"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "90D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "kpi_brecha_precio.Brecha promedio $"
-          }
-        }
-      ]
-    },
     "visualContainerObjects": {
       "title": [
         {
@@ -201,7 +245,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Productos con mayor brecha'"
+                  "Value": "'Detalle por producto y día (solo ofertas con existencias, sin precios atípicos)'"
                 }
               }
             },
@@ -216,6 +260,19 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Detalle por producto y día (solo ofertas con existencias, sin precios atípicos)'"
                 }
               }
             }

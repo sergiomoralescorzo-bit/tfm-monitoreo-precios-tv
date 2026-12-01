@@ -3,10 +3,10 @@
   "name": "fd512d3545f77d05d320",
   "position": {
     "x": 24,
-    "y": 164,
+    "y": 200,
     "z": 2000,
-    "height": 214,
-    "width": 608,
+    "height": 176,
+    "width": 400,
     "tabOrder": 2000
   },
   "visual": {
@@ -34,7 +34,7 @@
                   {
                     "value": "Vista general",
                     "textStyle": {
-                      "fontSize": "18pt",
+                      "fontSize": "16pt",
                       "color": "#14365D",
                       "fontFamily": "Segoe UI Semibold",
                       "fontWeight": "bold"
@@ -46,7 +46,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Precio más bajo de cada televisor, la tienda que lo ofrece y el enlace a su ficha.",
+                    "value": "Qué oferta está disponible hoy, a qué precio y en qué tienda.",
                     "textStyle": {
                       "fontSize": "11pt",
                       "color": "#5B6B7C",

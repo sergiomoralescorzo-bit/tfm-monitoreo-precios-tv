@@ -3,7 +3,7 @@
   "name": "ba67f1ce5f8b5c729475",
   "position": {
     "x": 848,
-    "y": 152,
+    "y": 192,
     "z": 21000,
     "height": 266,
     "width": 408,
@@ -28,7 +28,8 @@
               },
               "queryRef": "dim_calendario.fecha",
               "nativeQueryRef": "fecha",
-              "active": true
+              "active": true,
+              "displayName": "Fecha"
             }
           ]
         },
@@ -66,7 +67,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Brecha promedio por día'"
+                  "Value": "'Brecha promedio por producto-día'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Brecha promedio por producto-día'"
                 }
               }
             }

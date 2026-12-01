@@ -3,7 +3,7 @@
   "name": "2f2a5f87763e57b1a3f9",
   "position": {
     "x": 24,
-    "y": 248,
+    "y": 288,
     "z": 20000,
     "height": 214,
     "width": 604,
@@ -28,7 +28,8 @@
               },
               "queryRef": "dim_tienda.tienda",
               "nativeQueryRef": "tienda",
-              "active": true
+              "active": true,
+              "displayName": "Tienda"
             }
           ]
         },
@@ -78,6 +79,19 @@
               }
             },
             "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Emparejamiento y completitud por tienda'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
               "expr": {
                 "Literal": {
                   "Value": "'Emparejamiento y completitud por tienda'"

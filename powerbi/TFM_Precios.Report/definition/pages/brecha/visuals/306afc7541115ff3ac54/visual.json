@@ -3,10 +3,10 @@
   "name": "306afc7541115ff3ac54",
   "position": {
     "x": 24,
-    "y": 152,
+    "y": 192,
     "z": 10000,
     "height": 84,
-    "width": 299,
+    "width": 232,
     "tabOrder": 10000
   },
   "visual": {
@@ -89,7 +89,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Televisores vendidos con stock por al menos 2 cadenas el mismo día.'"
+                  "Value": "'Productos distintos con precio en dos o más cadenas el mismo día.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Productos comparados'"
                 }
               }
             }

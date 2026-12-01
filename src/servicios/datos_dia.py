@@ -8,6 +8,7 @@ from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
 from src.medallon.rutas import Rutas
+from src.servicios.avisos import NOMBRES
 
 
 def _fecha_iso(fecha_key: int) -> str:
@@ -24,7 +25,9 @@ def leer(spark: SparkSession, base: str, fecha_key: int | None = None) -> dict:
                                                          "referencia")
     tiendas = leer_("dimensiones/dim_tienda")
 
+    # ENTRA_A_EVALUACION es informativo (la oferta acaba de tener historial suficiente): no va al resumen.
     eventos = (leer_("hechos/fact_evento_comercial").filter(F.col("fecha_key") == fecha_key)
+               .filter(F.col("tipo_evento").isin(list(NOMBRES)))
                .join(productos, "producto_key", "left").join(tiendas, "tienda_key", "left"))
     hoy = fact.filter(F.col("fecha_key") == fecha_key)
     ofertas = hoy.filter("disponible").agg(F.count("*").alias("con_stock"),

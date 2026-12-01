@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "99b2d2608393c9ce3746",
   "position": {
-    "x": 1059,
-    "y": 152,
+    "x": 1080,
+    "y": 192,
     "z": 15000,
     "height": 84,
-    "width": 197,
+    "width": 168,
     "tabOrder": 15000
   },
   "visual": {
@@ -29,7 +29,7 @@
               },
               "queryRef": "fact_evento_comercial.Descuentos sin respaldo nuevos",
               "nativeQueryRef": "Descuentos sin respaldo nuevos",
-              "displayName": "Sin respaldo (nuevos)"
+              "displayName": "Alertas de descuento nuevas"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Sin respaldo (nuevos)'"
+                  "Value": "'Alertas de descuento nuevas'"
                 }
               }
             }
@@ -89,7 +89,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Ofertas que el detector empezó a marcar ese día.'"
+                  "Value": "'Ofertas que el detector empieza a marcar y que antes estaban evaluadas sin marca o sin descuento.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Alertas de descuento nuevas'"
                 }
               }
             }

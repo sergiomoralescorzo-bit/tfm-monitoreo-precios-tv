@@ -3,7 +3,7 @@
   "name": "ac9a8ec9c91d5177922e",
   "position": {
     "x": 24,
-    "y": 248,
+    "y": 288,
     "z": 20000,
     "height": 448,
     "width": 1232,
@@ -83,12 +83,12 @@
                       "Entity": "fact_precio_diario"
                     }
                   },
-                  "Property": "Precio mínimo último día"
+                  "Property": "Menor precio vigente"
                 }
               },
-              "queryRef": "fact_precio_diario.Precio mínimo último día",
-              "nativeQueryRef": "Precio mínimo último día",
-              "displayName": "Precio más bajo"
+              "queryRef": "fact_precio_diario.Menor precio vigente",
+              "nativeQueryRef": "Menor precio vigente",
+              "displayName": "Precio vigente"
             },
             {
               "field": {
@@ -98,12 +98,57 @@
                       "Entity": "fact_precio_diario"
                     }
                   },
-                  "Property": "Tienda más barata"
+                  "Property": "Tiendas precio vigente"
                 }
               },
-              "queryRef": "fact_precio_diario.Tienda más barata",
-              "nativeQueryRef": "Tienda más barata",
-              "displayName": "Tienda"
+              "queryRef": "fact_precio_diario.Tiendas precio vigente",
+              "nativeQueryRef": "Tiendas precio vigente",
+              "displayName": "Tiendas con el precio vigente"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_precio_diario"
+                    }
+                  },
+                  "Property": "Estado de la oferta"
+                }
+              },
+              "queryRef": "fact_precio_diario.Estado de la oferta",
+              "nativeQueryRef": "Estado de la oferta",
+              "displayName": "Estado"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_precio_diario"
+                    }
+                  },
+                  "Property": "Precio mínimo último día"
+                }
+              },
+              "queryRef": "fact_precio_diario.Precio mínimo último día",
+              "nativeQueryRef": "Precio mínimo último día",
+              "displayName": "Último precio visto"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_precio_diario"
+                    }
+                  },
+                  "Property": "Fecha último precio"
+                }
+              },
+              "queryRef": "fact_precio_diario.Fecha último precio",
+              "nativeQueryRef": "Fecha último precio",
+              "displayName": "Fecha del último precio"
             },
             {
               "field": {
@@ -168,6 +213,19 @@
               }
             },
             "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Menor precio por producto · en rojo: sin existencias del vendedor propio de la tienda (puede haber oferta de terceros en la página)'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
               "expr": {
                 "Literal": {
                   "Value": "'Menor precio por producto · en rojo: sin existencias del vendedor propio de la tienda (puede haber oferta de terceros en la página)'"
@@ -339,6 +397,96 @@
                 }
               }
             ],
+            "metadata": "fact_precio_diario.Menor precio vigente"
+          }
+        },
+        {
+          "properties": {
+            "backColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "fact_precio_diario"
+                        }
+                      },
+                      "Property": "Color fila sin existencias"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
+            "metadata": "fact_precio_diario.Tiendas precio vigente"
+          }
+        },
+        {
+          "properties": {
+            "backColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "fact_precio_diario"
+                        }
+                      },
+                      "Property": "Color fila sin existencias"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
+            "metadata": "fact_precio_diario.Estado de la oferta"
+          }
+        },
+        {
+          "properties": {
+            "backColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "fact_precio_diario"
+                        }
+                      },
+                      "Property": "Color fila sin existencias"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
             "metadata": "fact_precio_diario.Precio mínimo último día"
           }
         },
@@ -369,7 +517,7 @@
                 }
               }
             ],
-            "metadata": "fact_precio_diario.Tienda más barata"
+            "metadata": "fact_precio_diario.Fecha último precio"
           }
         },
         {

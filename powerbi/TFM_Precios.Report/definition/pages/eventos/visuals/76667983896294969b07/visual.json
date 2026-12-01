@@ -3,7 +3,7 @@
   "name": "76667983896294969b07",
   "position": {
     "x": 24,
-    "y": 248,
+    "y": 288,
     "z": 20000,
     "height": 214,
     "width": 604,
@@ -23,11 +23,12 @@
                       "Entity": "fact_evento_comercial"
                     }
                   },
-                  "Property": "tipo_evento"
+                  "Property": "tipo_evento_texto"
                 }
               },
-              "queryRef": "fact_evento_comercial.tipo_evento",
-              "nativeQueryRef": "tipo_evento",
+              "queryRef": "fact_evento_comercial.tipo_evento_texto",
+              "nativeQueryRef": "tipo_evento_texto",
+              "displayName": "Tipo de evento",
               "active": true
             }
           ]
@@ -65,8 +66,26 @@
             },
             "text": {
               "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_evento_comercial"
+                    }
+                  },
+                  "Property": "Título eventos"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
                 "Literal": {
-                  "Value": "'Eventos por tipo'"
+                  "Value": "'Tipo de evento, Eventos'"
                 }
               }
             }

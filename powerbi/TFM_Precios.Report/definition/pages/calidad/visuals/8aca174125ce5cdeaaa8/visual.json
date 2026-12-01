@@ -3,7 +3,7 @@
   "name": "8aca174125ce5cdeaaa8",
   "position": {
     "x": 231,
-    "y": 152,
+    "y": 192,
     "z": 11000,
     "height": 84,
     "width": 195,
@@ -29,7 +29,7 @@
               },
               "queryRef": "kpi_calidad_captura.Emparejamiento %",
               "nativeQueryRef": "Emparejamiento %",
-              "displayName": "Emparejamiento"
+              "displayName": "Emparejamiento (fichas con existencias)"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Emparejamiento'"
+                  "Value": "'Emparejamiento (fichas con existencias)'"
                 }
               }
             }
@@ -89,7 +89,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Porcentaje de ofertas con stock identificadas como un producto del maestro de televisores (por EAN o por referencia). Meta: 80 %.'"
+                  "Value": "'Fichas con existencias cuyo producto está en el maestro o en dos o más cadenas, sobre fichas con existencias.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Emparejamiento (fichas con existencias)'"
                 }
               }
             }

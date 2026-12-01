@@ -3,7 +3,7 @@
   "name": "1fb48d14ae16523e3d00",
   "position": {
     "x": 231,
-    "y": 152,
+    "y": 192,
     "z": 11000,
     "height": 84,
     "width": 195,
@@ -24,12 +24,12 @@
                       "Entity": "fact_precio_diario"
                     }
                   },
-                  "Property": "Descuentos sin respaldo"
+                  "Property": "Historial insuficiente"
                 }
               },
-              "queryRef": "fact_precio_diario.Descuentos sin respaldo",
-              "nativeQueryRef": "Descuentos sin respaldo",
-              "displayName": "Sin respaldo"
+              "queryRef": "fact_precio_diario.Historial insuficiente",
+              "nativeQueryRef": "Historial insuficiente",
+              "displayName": "Historial insuficiente"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Sin respaldo'"
+                  "Value": "'Historial insuficiente'"
                 }
               }
             }
@@ -89,7 +89,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Descuento anunciado mayor que el respaldado en más de 5 puntos porcentuales.'"
+                  "Value": "'Con descuento anunciado pero con menos de 20 días observados en los 30 anteriores: no se evalúan.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Historial insuficiente'"
                 }
               }
             }

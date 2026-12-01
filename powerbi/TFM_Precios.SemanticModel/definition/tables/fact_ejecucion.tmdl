@@ -182,6 +182,118 @@ table fact_ejecucion
 
 		annotation SummarizationSetBy = User
 
+	/// 1 si la tienda tuvo una ejecución exitosa o parcial ese día.
+	measure 'Captura válida' = IF ( CALCULATE ( COUNTROWS ( fact_ejecucion ), fact_ejecucion[estado] IN { "EXITOSA", "PARCIAL" } ) > 0, 1, 0 )
+		formatString: 0
+		displayFolder: Calidad
+		lineageTag: 7d6314b4-2aad-58f1-b8e6-3a79bcba8a18
+
+	/// Fin de la última ejecución exitosa o parcial de la tienda, en hora de Colombia (UTC−5).
+	measure 'Última captura válida' =
+			VAR _fin = CALCULATE ( MAX ( fact_ejecucion[fin] ), fact_ejecucion[estado] IN { "EXITOSA", "PARCIAL" }, REMOVEFILTERS ( dim_calendario ) )
+			RETURN IF ( NOT ISBLANK ( _fin ), FORMAT ( _fin - 5 / 24, "dd/mm/yyyy h:nn AM/PM" ) )
+		displayFolder: Calidad
+		lineageTag: 7889dfde-ddd9-5017-9105-1a0b965f5eac
+
+	/// Estado del último intento de captura de la tienda.
+	measure 'Estado última captura' =
+			VAR _i = CALCULATE ( MAX ( fact_ejecucion[inicio] ), REMOVEFILTERS ( dim_calendario ) )
+			RETURN CALCULATE ( MAX ( fact_ejecucion[estado] ), REMOVEFILTERS ( dim_calendario ), fact_ejecucion[inicio] = _i )
+		displayFolder: Calidad
+		lineageTag: 86e51d73-20e8-5f9b-86cc-fbe83d69e7cf
+
+	/// Fichas consultadas de las descubiertas en la última captura válida.
+	measure 'Fichas última captura' =
+			VAR _i = CALCULATE ( MAX ( fact_ejecucion[inicio] ), fact_ejecucion[estado] IN { "EXITOSA", "PARCIAL" }, REMOVEFILTERS ( dim_calendario ) )
+			VAR _c = CALCULATE ( SUM ( fact_ejecucion[consultados] ), REMOVEFILTERS ( dim_calendario ), fact_ejecucion[inicio] = _i )
+			VAR _d = CALCULATE ( SUM ( fact_ejecucion[descubiertos] ), REMOVEFILTERS ( dim_calendario ), fact_ejecucion[inicio] = _i )
+			RETURN IF ( NOT ISBLANK ( _i ), FORMAT ( _c, "#,0" ) & " de " & FORMAT ( _d, "#,0" ) )
+		displayFolder: Calidad
+		lineageTag: 6dfa7213-65a2-5c3b-8439-eaa372d1c444
+
+	/// Días con ejecución programada en el periodo por tiendas elegidas.
+	measure 'Tienda-días esperados' = COUNTROWS ( CROSSJOIN ( FILTER ( VALUES ( dim_calendario[fecha_key] ), CALCULATE ( COUNTROWS ( fact_ejecucion ), REMOVEFILTERS ( dim_tienda ) ) > 0 ), DISTINCT ( dim_tienda[tienda_key] ) ) )
+		formatString: #,0
+		displayFolder: Calidad
+		lineageTag: 98ef2be1-07d3-54f6-9d09-93e704db1e6c
+
+	/// Tienda-días con una ejecución exitosa o parcial.
+	measure 'Tienda-días con captura válida' = COUNTROWS ( FILTER ( CROSSJOIN ( FILTER ( VALUES ( dim_calendario[fecha_key] ), CALCULATE ( COUNTROWS ( fact_ejecucion ), REMOVEFILTERS ( dim_tienda ) ) > 0 ), DISTINCT ( dim_tienda[tienda_key] ) ), [Captura válida] = 1 ) )
+		formatString: #,0
+		displayFolder: Calidad
+		lineageTag: 70afbca3-9145-57b9-ad7c-b55155910ce5
+
+	/// Tienda-días con captura válida sobre tienda-días esperados. Los reintentos no suman.
+	measure 'Cobertura de capturas programadas' = DIVIDE ( [Tienda-días con captura válida], [Tienda-días esperados] )
+		formatString: 0.0%
+		displayFolder: Calidad
+		lineageTag: 8445e69c-1f79-5fcd-9956-bdcee26ffc72
+
+	/// Cobertura de capturas programadas con numerador y denominador.
+	measure 'Cobertura de capturas (texto)' =
+			IF ( [Tienda-días esperados] > 0,
+			    FORMAT ( [Cobertura de capturas programadas] * 100, "0.0" ) & " % (" & [Tienda-días con captura válida] & " de " & [Tienda-días esperados] & " tienda-días)" )
+		displayFolder: Calidad
+		lineageTag: 7460e26c-640e-5759-bb38-ce63d3346a1e
+
+	/// Intentos de captura con estado exitoso.
+	measure 'Ejecuciones exitosas' = CALCULATE ( COUNTROWS ( fact_ejecucion ), fact_ejecucion[estado] = "EXITOSA" ) + 0
+		formatString: #,0
+		displayFolder: Calidad
+		lineageTag: afb5da63-2e26-56d5-a604-1b0ff79af34b
+
+	/// Intentos exitosos sobre todos los intentos, incluidos los reintentos.
+	measure 'Tasa de éxito (texto)' =
+			IF ( [Ejecuciones] > 0,
+			    FORMAT ( [Tasa de éxito] * 100, "0.0" ) & " % (" & [Ejecuciones exitosas] & " de " & [Ejecuciones] & " intentos)" )
+		displayFolder: Calidad
+		lineageTag: f9831c9e-4215-55c8-8952-1126043e6adb
+
+	/// Fichas consultadas sobre fichas descubiertas en las capturas válidas.
+	measure 'Cobertura de fichas' = CALCULATE ( DIVIDE ( SUM ( fact_ejecucion[consultados] ), SUM ( fact_ejecucion[descubiertos] ) ), fact_ejecucion[estado] IN { "EXITOSA", "PARCIAL" } )
+		formatString: 0.0%
+		displayFolder: Calidad
+		lineageTag: 21e0c948-5778-5da7-80c1-b2f6db0b54cc
+
+	/// Fichas consultadas de las descubiertas, en las capturas válidas.
+	measure 'Fichas consultadas (texto)' =
+			VAR _c = CALCULATE ( SUM ( fact_ejecucion[consultados] ), fact_ejecucion[estado] IN { "EXITOSA", "PARCIAL" } )
+			VAR _d = CALCULATE ( SUM ( fact_ejecucion[descubiertos] ), fact_ejecucion[estado] IN { "EXITOSA", "PARCIAL" } )
+			RETURN IF ( _d > 0, FORMAT ( _c, "#,0" ) & " de " & FORMAT ( _d, "#,0" ) & " (" & FORMAT ( DIVIDE ( _c, _d ) * 100, "0.0" ) & " %)" )
+		displayFolder: Calidad
+		lineageTag: 9295fbae-4a18-584a-b27e-7edb3bd072ac
+
+	/// Registros menos la suma de sus estados. Debe ser 0.
+	measure 'Diferencia de conciliación' = SUMX ( fact_ejecucion, fact_ejecucion[registros] - ( fact_ejecucion[ok] + fact_ejecucion[sin_stock] + fact_ejecucion[no_encontrados] + fact_ejecucion[errores] + fact_ejecucion[bloqueados] ) )
+		formatString: #,0
+		displayFolder: Calidad
+		lineageTag: 6dd2b87a-9526-5be0-92b0-c361c603818a
+
+	/// Rojo suave si la ejecución no concilia.
+	measure 'Color diferencia' = IF ( [Diferencia de conciliación] <> 0, "#FDE2E2" )
+		displayFolder: Calidad
+		lineageTag: 7d3d3456-a656-512e-98a0-c88997f29e5d
+
+	/// Estado de la captura de la tienda en el día.
+	measure 'Estado captura día' =
+			IF ( CALCULATE ( COUNTROWS ( fact_ejecucion ), REMOVEFILTERS ( dim_tienda ) ) > 0,
+			    VAR _ok = CALCULATE ( COUNTROWS ( fact_ejecucion ), fact_ejecucion[estado] = "EXITOSA" )
+			    VAR _par = CALCULATE ( COUNTROWS ( fact_ejecucion ), fact_ejecucion[estado] = "PARCIAL" )
+			    RETURN SWITCH ( TRUE (),
+			        _ok > 0, "Exitosa",
+			        _par > 0, "Parcial " & FORMAT ( [Cobertura de fichas] * 100, "0" ) & " %",
+			        CALCULATE ( COUNTROWS ( fact_ejecucion ) ) > 0, "Fallida",
+			        "Sin corrida" ) )
+		displayFolder: Calidad
+		lineageTag: e3a2b2db-3288-5db1-b343-1872d72c2fb0
+
+	/// Verde exitosa, ámbar parcial, rojo fallida o sin corrida.
+	measure 'Color estado captura' =
+			VAR _e = [Estado captura día]
+			RETURN SWITCH ( TRUE (), _e = "Exitosa", "#DDF2E3", LEFT ( _e, 7 ) = "Parcial", "#FFF1CC", NOT ISBLANK ( _e ), "#FDE2E2" )
+		displayFolder: Calidad
+		lineageTag: 061eb238-d229-540b-b009-6e71611fd738
+
 	partition fact_ejecucion = m
 		mode: import
 		source =

@@ -363,3 +363,28 @@ def test_la_corrida_programada_no_usa_el_modo_asistido():
     raiz = Path(__file__).resolve().parents[1] / "src"
     for modulo in ("nube/tarea.py", "extraccion/ejecutar.py"):
         assert "asistido" not in (raiz / modulo).read_text(encoding="utf-8")
+
+
+def test_alkosto_no_toma_el_sku_de_un_producto_relacionado():
+    """Desde noviembre de 2026 la ficha trae un producto relacionado oculto con su propio `itemprop="sku"`
+    y el televisor no publica el suyo: el código debe salir de la URL o del objeto de analítica."""
+    html = """<html><body>
+    <div itemscope itemtype="https://schema.org/Product">
+      <h1 itemprop="name">TV TCL 32" 32S5K FHD QLED</h1>
+      <div itemprop="brand" itemscope><meta itemprop="name" content="TCL"/></div>
+      <div itemprop="offers" itemscope><meta itemprop="price" content="619900"/>
+        <link itemprop="availability" href="https://schema.org/InStock"/>
+        <div itemprop="seller" itemscope><meta itemprop="name" content="Alkosto"/></div></div>
+      <div class="hidden" itemscope itemtype="https://schema.org/Product">
+        <meta itemprop="name" content="Parlante TCL TP200K"/><meta itemprop="sku" content="6921732889029"/>
+        <div itemprop="offers" itemscope><meta itemprop="price" content="399900"/></div></div>
+    </div>
+    <script>dl({id: '6921732899332', price: '619900', previousPrice: '999900'})</script>
+    </body></html>"""
+    url = "https://www.alkosto.com/tv-tcl-32-pulgadas-81-cm-32s5k-fhd-qled-smart-tv-google/p/6921732899332"
+    r = sap_commerce.parsear_ficha(html, url, ctx("alkosto", "Alkosto"), None)
+    assert r.ean_publicado == "6921732899332" and r.sku_tienda == "6921732899332"
+    assert r.precio_venta == 619900 and r.precio_lista == 999900 and r.disponible
+    # Sin código en la URL, manda el objeto de analítica.
+    r2 = sap_commerce.parsear_ficha(html, "https://www.alkosto.com/x", ctx("alkosto", "Alkosto"), None)
+    assert r2.ean_publicado == "6921732899332"

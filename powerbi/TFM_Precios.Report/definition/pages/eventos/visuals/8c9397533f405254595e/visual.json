@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "8c9397533f405254595e",
   "position": {
-    "x": 438,
-    "y": 152,
+    "x": 376,
+    "y": 192,
     "z": 12000,
     "height": 84,
-    "width": 195,
+    "width": 168,
     "tabOrder": 12000
   },
   "visual": {
@@ -89,7 +89,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Ofertas que tenían existencias y dejaron de tenerlas.'"
+                  "Value": "'Tenía existencias y dejó de tenerlas.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Agotados'"
                 }
               }
             }

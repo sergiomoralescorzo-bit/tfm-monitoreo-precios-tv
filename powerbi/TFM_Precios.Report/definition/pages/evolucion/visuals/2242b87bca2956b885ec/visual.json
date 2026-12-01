@@ -3,7 +3,7 @@
   "name": "2242b87bca2956b885ec",
   "position": {
     "x": 652,
-    "y": 76,
+    "y": 116,
     "z": 6000,
     "height": 64,
     "width": 135,
@@ -28,7 +28,8 @@
               },
               "queryRef": "dim_tienda.tienda",
               "nativeQueryRef": "tienda",
-              "active": true
+              "active": true,
+              "displayName": "Tienda"
             }
           ]
         }

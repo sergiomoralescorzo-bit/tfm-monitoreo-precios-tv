@@ -43,14 +43,13 @@ Spark corre en modo local dentro del contenedor del medallón (PySpark 3.4 y Del
 | `tests/` | Pruebas rápidas con respuestas reales guardadas y reducidas, sin conexión a internet | 2 a 6 |
 | `tests_spark/` | Pruebas de las capas plata y oro en un contenedor con la misma versión de Spark de producción | 3 y 4 |
 | `docs/` | Documentación técnica por etapa y anexos de viabilidad | Todas |
-| `archivo/iphone/` | Primer alcance (iPhone), descartado. Se conserva como registro: depende de módulos que ya no existen y sus pruebas no corren con el código actual. El motivo está en `docs/anexos/A2_viabilidad_televisores.md` | — |
 
 Las fases son las de la metodología propuesta en el capítulo 5 de la memoria: 1) alcance y requisitos, 2) extracción, 3) orquestación y capas, 4) modelo analítico, 5) visualización y distribución, 6) evaluación.
 
 ## Requisitos
 
 - Python 3.12 o superior para el entorno local (el desarrollo se hizo con 3.14). Las imágenes usan 3.12 para la captura y 3.10 para el medallón, por Spark 3.4.
-- Las versiones vigentes del despliegue son `tfm-captura:0.8` y `tfm-medallon:0.8` (valores por defecto de `infra/desplegar.ps1`).
+- Las versiones vigentes del despliegue son `tfm-captura:0.9` y `tfm-medallon:0.9` (valores por defecto de `infra/desplegar.ps1`).
 - Docker Desktop, para las pruebas de Spark y para construir las imágenes.
 - Azure CLI con una suscripción propia, solo para desplegar en la nube.
 

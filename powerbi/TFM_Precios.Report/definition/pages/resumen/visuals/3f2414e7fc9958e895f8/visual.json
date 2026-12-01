@@ -3,7 +3,7 @@
   "name": "3f2414e7fc9958e895f8",
   "position": {
     "x": 771,
-    "y": 152,
+    "y": 192,
     "z": 13000,
     "height": 84,
     "width": 237,
@@ -21,15 +21,15 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "kpi_brecha_precio"
+                      "Entity": "fact_precio_diario"
                     }
                   },
-                  "Property": "Brecha promedio %"
+                  "Property": "Mínimo del periodo (detalle)"
                 }
               },
-              "queryRef": "kpi_brecha_precio.Brecha promedio %",
-              "nativeQueryRef": "Brecha promedio %",
-              "displayName": "Brecha promedio"
+              "queryRef": "fact_precio_diario.Mínimo del periodo (detalle)",
+              "nativeQueryRef": "Mínimo del periodo (detalle)",
+              "displayName": "Mínimo del periodo"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Brecha promedio'"
+                  "Value": "'Mínimo del periodo'"
                 }
               }
             }
@@ -89,7 +89,35 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Promedio de (precio más alto − precio más bajo) / precio más bajo, por producto y día, entre cadenas que venden el mismo televisor con stock.'"
+                  "Value": "'Precio más bajo con existencias de todo el periodo, con el producto, la tienda y la fecha. Puede no estar vigente.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Mínimo del periodo'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
                 }
               }
             }

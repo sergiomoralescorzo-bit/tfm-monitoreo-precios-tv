@@ -3,7 +3,7 @@
   "name": "9a1a9aa701fa5627921e",
   "position": {
     "x": 24,
-    "y": 152,
+    "y": 192,
     "z": 10000,
     "height": 84,
     "width": 237,
@@ -24,12 +24,12 @@
                       "Entity": "fact_precio_diario"
                     }
                   },
-                  "Property": "Productos"
+                  "Property": "Productos con existencias vigentes"
                 }
               },
-              "queryRef": "fact_precio_diario.Productos",
-              "nativeQueryRef": "Productos",
-              "displayName": "Productos"
+              "queryRef": "fact_precio_diario.Productos con existencias vigentes",
+              "nativeQueryRef": "Productos con existencias vigentes",
+              "displayName": "Con existencias en la última captura"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Productos'"
+                  "Value": "'Con existencias en la última captura'"
                 }
               }
             }
@@ -89,7 +89,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Televisores distintos con precio en el periodo y con los filtros seleccionados.'"
+                  "Value": "'Productos con existencias en la última captura válida de alguna tienda dentro del periodo.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Con existencias en la última captura'"
                 }
               }
             }

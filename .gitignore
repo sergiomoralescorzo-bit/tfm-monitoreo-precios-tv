@@ -10,7 +10,6 @@ __pycache__/
 # (protección de contenidos, apartado 4.3 de la memoria). Las pruebas usan sus
 # propios fragmentos en tests/.
 data/
-archivo/*/data/
 
 # Power BI: configuración local y caché del modelo (contiene datos importados)
 **/.pbi/localSettings.json
@@ -20,6 +19,7 @@ archivo/*/data/
 BITACORA.md
 docs/R1_*.md
 docs/R2_*.md
+docs/Propuesta_*.md
 
 # Archivos temporales de Office y del sistema
 ~$*

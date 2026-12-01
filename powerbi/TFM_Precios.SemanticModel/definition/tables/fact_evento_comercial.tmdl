@@ -184,6 +184,114 @@ table fact_evento_comercial
 
 		annotation SummarizationSetBy = User
 
+	/// Título según las fechas elegidas.
+	measure 'Título eventos' =
+			VAR _ini = CALCULATE ( MIN ( fact_precio_diario[fecha_key] ), REMOVEFILTERS ( dim_tienda ), REMOVEFILTERS ( dim_producto ) )
+			VAR _fin = CALCULATE ( MAX ( fact_precio_diario[fecha_key] ), REMOVEFILTERS ( dim_tienda ), REMOVEFILTERS ( dim_producto ) )
+			VAR _di = DATE ( INT ( _ini / 10000 ), MOD ( INT ( _ini / 100 ), 100 ), MOD ( _ini, 100 ) )
+			VAR _df = DATE ( INT ( _fin / 10000 ), MOD ( INT ( _fin / 100 ), 100 ), MOD ( _fin, 100 ) )
+			RETURN
+			    IF ( _ini = _fin, "Eventos comerciales del " & FORMAT ( _df, "dd/mm/yyyy" ),
+			        "Eventos comerciales del " & FORMAT ( _di, "dd/mm/yyyy" ) & " al " & FORMAT ( _df, "dd/mm/yyyy" )
+			            & " (" & ( DATEDIFF ( _di, _df, DAY ) + 1 ) & " días)" )
+		displayFolder: Eventos
+		lineageTag: 69eefffa-cf29-5b8c-9628-fd458037dc6c
+
+	/// Cambios de precio, agotados, desaparecidos, fin de promoción y productos vistos por primera vez.
+	measure 'Cambios en la oferta' = CALCULATE ( [Eventos], NOT fact_evento_comercial[tipo_evento] IN { "DESCUENTO_SIN_RESPALDO", "ENTRA_A_EVALUACION" } )
+		formatString: #,0
+		displayFolder: Eventos
+		lineageTag: 86d2c553-bd06-5049-b856-f025a505580b
+
+	/// Ofertas con existencias que no aparecen en la captura válida siguiente de su tienda.
+	measure 'Desaparecidos' = CALCULATE ( [Eventos], fact_evento_comercial[tipo_evento] = "DESAPARECIDO" )
+		formatString: #,0
+		displayFolder: Eventos
+		lineageTag: cdad6fa7-9a56-562a-ba9f-6bce7d4bbc55
+
+	/// Ofertas que pasan a tener historial suficiente y quedan marcadas. Informativo, no es una alerta.
+	measure 'Entradas a evaluación' = CALCULATE ( [Eventos], fact_evento_comercial[tipo_evento] = "ENTRA_A_EVALUACION" )
+		formatString: #,0
+		displayFolder: Eventos
+		lineageTag: da33f906-bf16-524c-ada4-6e36fc76afef
+
+	/// Disponibilidad antes y ahora según el tipo de evento.
+	measure 'Evidencia de disponibilidad' =
+			IF ( NOT ISBLANK ( [Eventos] ),
+			    SWITCH ( SELECTEDVALUE ( fact_evento_comercial[tipo_evento] ),
+			        "AGOTADO", "Con existencias → Sin existencias",
+			        "DESAPARECIDO", "Con existencias → No aparece",
+			        "PRODUCTO_NUEVO", "Primera vez con existencias",
+			        "Con existencias en ambas" ) )
+		displayFolder: Eventos
+		lineageTag: cdf3e08f-b3a2-506b-b536-d8c44f1a1192
+
+	/// Fecha de la observación anterior con la que se comparó.
+	measure 'Fecha anterior' =
+			VAR _k = MAX ( fact_evento_comercial[fecha_anterior_key] )
+			RETURN IF ( NOT ISBLANK ( _k ), FORMAT ( DATE ( INT ( _k / 10000 ), MOD ( INT ( _k / 100 ), 100 ), MOD ( _k, 100 ) ), "dd/mm/yyyy" ) )
+		displayFolder: Eventos
+		lineageTag: 3c0d9901-829e-5bd9-ad51-61188f213e90
+
+	/// Sí cuando la observación anterior tiene más de 3 días.
+	measure 'Hueco en la serie' =
+			VAR _d = MAX ( fact_evento_comercial[dias_desde_anterior] )
+			RETURN IF ( NOT ISBLANK ( [Eventos] ), IF ( _d > 3, "Sí, " & _d & " días", "No" ) )
+		displayFolder: Eventos
+		lineageTag: 70f9990b-eab1-5d9a-987b-609f3ec71861
+
+	column tipo_evento_texto
+		dataType: string
+		sortByColumn: orden_tipo
+		lineageTag: b1c45a61-4c44-53b1-9489-669bedd84215
+		summarizeBy: none
+		sourceColumn: tipo_evento_texto
+
+		annotation SummarizationSetBy = User
+
+	column orden_tipo
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 430ccbe0-0b2e-5dfb-9e6f-a1a58171301c
+		summarizeBy: none
+		sourceColumn: orden_tipo
+
+		annotation SummarizationSetBy = User
+
+	column lista_anterior
+		dataType: int64
+		formatString: \$ #,0
+		lineageTag: f3e988c6-d53e-52ce-9637-361dde1941e7
+		summarizeBy: none
+		sourceColumn: lista_anterior
+
+		annotation SummarizationSetBy = User
+
+	column disponible_anterior
+		dataType: boolean
+		lineageTag: a18a2d22-f68c-5026-8044-d81370fa5989
+		summarizeBy: none
+		sourceColumn: disponible_anterior
+
+		annotation SummarizationSetBy = User
+
+	column disponible_actual
+		dataType: boolean
+		lineageTag: 764f1f3c-496f-5f62-9342-13b913885a92
+		summarizeBy: none
+		sourceColumn: disponible_actual
+
+		annotation SummarizationSetBy = User
+
+	column hueco_observacion
+		dataType: boolean
+		lineageTag: e7fb7376-45b9-5b54-93ef-bcffae59f2f7
+		summarizeBy: none
+		sourceColumn: hueco_observacion
+
+		annotation SummarizationSetBy = User
+
 	partition fact_evento_comercial = m
 		mode: import
 		source =

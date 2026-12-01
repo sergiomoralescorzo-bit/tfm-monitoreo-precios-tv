@@ -1,8 +1,8 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
   "name": "descuentos",
-  "displayName": "Descuentos",
+  "displayName": "Descuentos sin respaldo (30 días)",
   "displayOption": "FitToPage",
-  "height": 720,
+  "height": 760,
   "width": 1280
 }

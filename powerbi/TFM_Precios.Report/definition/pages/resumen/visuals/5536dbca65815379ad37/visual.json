@@ -3,7 +3,7 @@
   "name": "5536dbca65815379ad37",
   "position": {
     "x": 273,
-    "y": 152,
+    "y": 192,
     "z": 11000,
     "height": 84,
     "width": 237,
@@ -24,12 +24,12 @@
                       "Entity": "fact_precio_diario"
                     }
                   },
-                  "Property": "Ofertas"
+                  "Property": "Embudo de cobertura"
                 }
               },
-              "queryRef": "fact_precio_diario.Ofertas",
-              "nativeQueryRef": "Ofertas",
-              "displayName": "Registros"
+              "queryRef": "fact_precio_diario.Embudo de cobertura",
+              "nativeQueryRef": "Embudo de cobertura",
+              "displayName": "Productos · con existencias · comparados"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Registros'"
+                  "Value": "'Productos · con existencias · comparados'"
                 }
               }
             }
@@ -89,7 +89,35 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Filas de precio diario: una por producto, tienda y día (la última captura del día).'"
+                  "Value": "'Productos con precio en el periodo · con existencias en algún día · comparados entre dos o más cadenas.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Productos · con existencias · comparados'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "16D"
                 }
               }
             }

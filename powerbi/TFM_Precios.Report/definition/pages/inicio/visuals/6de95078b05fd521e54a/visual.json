@@ -1,0 +1,119 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "6de95078b05fd521e54a",
+  "position": {
+    "x": 24,
+    "y": 576,
+    "z": 4000,
+    "height": 112,
+    "width": 1232,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_tienda"
+                    }
+                  },
+                  "Property": "tienda"
+                }
+              },
+              "queryRef": "dim_tienda.tienda",
+              "nativeQueryRef": "tienda",
+              "displayName": "Tienda"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_ejecucion"
+                    }
+                  },
+                  "Property": "Última captura válida"
+                }
+              },
+              "queryRef": "fact_ejecucion.Última captura válida",
+              "nativeQueryRef": "Última captura válida",
+              "displayName": "Última captura válida"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_ejecucion"
+                    }
+                  },
+                  "Property": "Estado última captura"
+                }
+              },
+              "queryRef": "fact_ejecucion.Estado última captura",
+              "nativeQueryRef": "Estado última captura",
+              "displayName": "Estado del último intento"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_ejecucion"
+                    }
+                  },
+                  "Property": "Fichas última captura"
+                }
+              },
+              "queryRef": "fact_ejecucion.Fichas última captura",
+              "nativeQueryRef": "Fichas última captura",
+              "displayName": "Fichas consultadas de las descubiertas"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Estado de la captura por tienda · «Datos hasta» es la última captura cargada; aquí, la última válida de cada tienda'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Estado de la captura por tienda · «Datos hasta» es la última captura cargada; aquí, la última válida de cada tienda'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "0f90c1607bbd46526375",
   "position": {
-    "x": 645,
-    "y": 152,
+    "x": 728,
+    "y": 192,
     "z": 13000,
     "height": 84,
-    "width": 195,
+    "width": 168,
     "tabOrder": 13000
   },
   "visual": {
@@ -90,6 +90,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'El descuento anunciado desapareció y el precio de venta subió.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Fin de promoción'"
                 }
               }
             }

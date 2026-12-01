@@ -3,7 +3,7 @@
   "name": "fab827ee7dd7592f8dee",
   "position": {
     "x": 287,
-    "y": 76,
+    "y": 116,
     "z": 3000,
     "height": 64,
     "width": 193,
@@ -28,7 +28,8 @@
               },
               "queryRef": "dim_producto.marca",
               "nativeQueryRef": "marca",
-              "active": true
+              "active": true,
+              "displayName": "Marca"
             }
           ]
         }

@@ -3,10 +3,10 @@
   "name": "625613ba03d66e66d5d2",
   "position": {
     "x": 24,
-    "y": 152,
+    "y": 192,
     "z": 10000,
     "height": 84,
-    "width": 195,
+    "width": 168,
     "tabOrder": 10000
   },
   "visual": {
@@ -24,12 +24,12 @@
                       "Entity": "fact_evento_comercial"
                     }
                   },
-                  "Property": "Eventos"
+                  "Property": "Cambios en la oferta"
                 }
               },
-              "queryRef": "fact_evento_comercial.Eventos",
-              "nativeQueryRef": "Eventos",
-              "displayName": "Eventos"
+              "queryRef": "fact_evento_comercial.Cambios en la oferta",
+              "nativeQueryRef": "Cambios en la oferta",
+              "displayName": "Cambios en la oferta"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Eventos'"
+                  "Value": "'Cambios en la oferta'"
                 }
               }
             }
@@ -89,7 +89,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Todos los eventos del periodo filtrado.'"
+                  "Value": "'Cambios de precio, agotados, desaparecidos, fin de promoción y vistos por primera vez.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Cambios en la oferta'"
                 }
               }
             }

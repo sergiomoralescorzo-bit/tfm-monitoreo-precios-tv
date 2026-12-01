@@ -3,7 +3,7 @@
   "name": "b99758730668588ba0a7",
   "position": {
     "x": 24,
-    "y": 248,
+    "y": 288,
     "z": 20000,
     "height": 448,
     "width": 400,
@@ -48,7 +48,7 @@
               },
               "queryRef": "kpi_brecha_precio.Brecha promedio %",
               "nativeQueryRef": "Brecha promedio %",
-              "displayName": "Brecha promedio"
+              "displayName": "Brecha promedio por producto-día"
             }
           ]
         }
@@ -85,7 +85,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Brecha promedio por marca'"
+                  "Value": "'Brecha promedio por producto-día, por marca'"
                 }
               }
             },
@@ -100,6 +100,19 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Brecha promedio por producto-día, por marca'"
                 }
               }
             }

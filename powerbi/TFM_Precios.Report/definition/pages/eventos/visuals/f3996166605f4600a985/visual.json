@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "f3996166605f4600a985",
   "position": {
-    "x": 231,
-    "y": 152,
+    "x": 200,
+    "y": 192,
     "z": 11000,
     "height": 84,
-    "width": 195,
+    "width": 168,
     "tabOrder": 11000
   },
   "visual": {
@@ -90,6 +90,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Cambio del precio de venta de 10 % o más, con existencias en las dos observaciones.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Cambios de precio'"
                 }
               }
             }

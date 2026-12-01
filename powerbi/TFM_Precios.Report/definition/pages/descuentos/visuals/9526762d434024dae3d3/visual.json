@@ -3,14 +3,14 @@
   "name": "9526762d434024dae3d3",
   "position": {
     "x": 24,
-    "y": 248,
+    "y": 288,
     "z": 20000,
     "height": 214,
     "width": 604,
     "tabOrder": 20000
   },
   "visual": {
-    "visualType": "clusteredColumnChart",
+    "visualType": "hundredPercentStackedColumnChart",
     "query": {
       "queryState": {
         "Category": {
@@ -28,6 +28,7 @@
               },
               "queryRef": "dim_tienda.tienda",
               "nativeQueryRef": "tienda",
+              "displayName": "Tienda",
               "active": true
             }
           ]
@@ -42,11 +43,57 @@
                       "Entity": "fact_precio_diario"
                     }
                   },
-                  "Property": "% sin respaldo"
+                  "Property": "Respaldados"
                 }
               },
-              "queryRef": "fact_precio_diario.% sin respaldo",
-              "nativeQueryRef": "% sin respaldo"
+              "queryRef": "fact_precio_diario.Respaldados",
+              "nativeQueryRef": "Respaldados",
+              "displayName": "Respaldado"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_precio_diario"
+                    }
+                  },
+                  "Property": "Descuentos sin respaldo"
+                }
+              },
+              "queryRef": "fact_precio_diario.Descuentos sin respaldo",
+              "nativeQueryRef": "Descuentos sin respaldo",
+              "displayName": "Sin respaldo"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_precio_diario"
+                    }
+                  },
+                  "Property": "Historial insuficiente"
+                }
+              },
+              "queryRef": "fact_precio_diario.Historial insuficiente",
+              "nativeQueryRef": "Historial insuficiente",
+              "displayName": "Historial insuficiente"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_precio_diario"
+                    }
+                  },
+                  "Property": "Sin descuento anunciado"
+                }
+              },
+              "queryRef": "fact_precio_diario.Sin descuento anunciado",
+              "nativeQueryRef": "Sin descuento anunciado",
+              "displayName": "Sin descuento anunciado"
             }
           ]
         }
@@ -65,8 +112,26 @@
             },
             "text": {
               "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_precio_diario"
+                    }
+                  },
+                  "Property": "Título estado del detector"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
                 "Literal": {
-                  "Value": "'% sin respaldo por tienda'"
+                  "Value": "'Tienda, Respaldado, Sin respaldo, Historial insuficiente, Sin descuento anunciado'"
                 }
               }
             }
@@ -76,19 +141,6 @@
     },
     "drillFilterOtherVisuals": true,
     "objects": {
-      "labels": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            }
-          }
-        }
-      ],
       "dataPoint": [
         {
           "properties": {
@@ -97,7 +149,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1F5AA6'"
+                      "Value": "'#3B8E5A'"
                     }
                   }
                 }
@@ -105,30 +157,7 @@
             }
           },
           "selector": {
-            "data": [
-              {
-                "scopeId": {
-                  "Comparison": {
-                    "ComparisonKind": 0,
-                    "Left": {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "dim_tienda"
-                          }
-                        },
-                        "Property": "tienda"
-                      }
-                    },
-                    "Right": {
-                      "Literal": {
-                        "Value": "'Alkosto'"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
+            "metadata": "fact_precio_diario.Respaldados"
           }
         },
         {
@@ -138,7 +167,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#5FA8E8'"
+                      "Value": "'#C0392B'"
                     }
                   }
                 }
@@ -146,112 +175,7 @@
             }
           },
           "selector": {
-            "data": [
-              {
-                "scopeId": {
-                  "Comparison": {
-                    "ComparisonKind": 0,
-                    "Left": {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "dim_tienda"
-                          }
-                        },
-                        "Property": "tienda"
-                      }
-                    },
-                    "Right": {
-                      "Literal": {
-                        "Value": "'Ktronix'"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "properties": {
-            "fill": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#7A4FB5'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "scopeId": {
-                  "Comparison": {
-                    "ComparisonKind": 0,
-                    "Left": {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "dim_tienda"
-                          }
-                        },
-                        "Property": "tienda"
-                      }
-                    },
-                    "Right": {
-                      "Literal": {
-                        "Value": "'Jumbo'"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "properties": {
-            "fill": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#C2367A'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "scopeId": {
-                  "Comparison": {
-                    "ComparisonKind": 0,
-                    "Left": {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "dim_tienda"
-                          }
-                        },
-                        "Property": "tienda"
-                      }
-                    },
-                    "Right": {
-                      "Literal": {
-                        "Value": "'Olímpica'"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
+            "metadata": "fact_precio_diario.Descuentos sin respaldo"
           }
         },
         {
@@ -269,30 +193,45 @@
             }
           },
           "selector": {
-            "data": [
-              {
-                "scopeId": {
-                  "Comparison": {
-                    "ComparisonKind": 0,
-                    "Left": {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "dim_tienda"
-                          }
-                        },
-                        "Property": "tienda"
-                      }
-                    },
-                    "Right": {
-                      "Literal": {
-                        "Value": "'Éxito'"
-                      }
+            "metadata": "fact_precio_diario.Historial insuficiente"
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#9AA5B1'"
                     }
                   }
                 }
               }
-            ]
+            }
+          },
+          "selector": {
+            "metadata": "fact_precio_diario.Sin descuento anunciado"
+          }
+        }
+      ],
+      "legend": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "position": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Top'"
+                }
+              }
+            }
           }
         }
       ]

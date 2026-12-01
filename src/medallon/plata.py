@@ -15,7 +15,7 @@ from pyspark.sql import DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
-from src.catalogo import atributos_tv
+from src.catalogo import atributos_tv, gtin
 from src.catalogo.emparejamiento import IndiceReferencias, clave_de, emparejar
 from src.medallon import atipicos
 from src.medallon.conformidad import leer_csv
@@ -25,6 +25,30 @@ ESTADOS_CON_DATOS = ["OK", "SIN_STOCK"]
 ENTEROS = ["precio_lista", "precio_venta", "precio_medio_pago", "stock"]
 BOOLEANOS = ["es_vendedor_propio", "disponible", "en_alcance"]
 SEP = "\u0001"
+
+
+# Sitios cuya URL de ficha termina en el código del producto (/p/<EAN-13>).
+SITIOS_CODIGO_EN_URL = ["alkosto", "ktronix"]
+
+
+@F.udf(T.StringType())
+def _gtin14_udf(codigo):
+    return gtin.a_gtin14(codigo)
+
+
+def corregir_codigo_desde_url(df: DataFrame) -> DataFrame:
+    """En Alkosto y Ktronix, si el código de la URL (/p/<código>) tiene dígito de control válido y no
+    coincide con el publicado, se usa el de la URL. Corrige las capturas anteriores al extractor 0.9, que
+    tomaban el `sku` de un producto relacionado oculto en la ficha y juntaban televisores distintos bajo
+    un mismo código. `codigo_corregido_url` deja la marca para la trazabilidad."""
+    del_url = F.regexp_extract(F.regexp_replace("url", r"\?.*$", ""), r"/p/(\d{8,14})$", 1)
+    gtin_url = _gtin14_udf(del_url)
+    corrige = (F.col("sitio").isin(SITIOS_CODIGO_EN_URL) & (del_url != "") & gtin_url.isNotNull()
+               & (F.coalesce(F.col("ean_publicado"), F.lit("")) != del_url))
+    return (df.withColumn("codigo_corregido_url", F.coalesce(corrige, F.lit(False)))
+              .withColumn("ean_publicado", F.when(corrige, del_url).otherwise(F.col("ean_publicado")))
+              .withColumn("sku_tienda", F.when(corrige, del_url).otherwise(F.col("sku_tienda")))
+              .withColumn("gtin14", F.when(corrige, gtin_url).otherwise(F.col("gtin14"))))
 
 
 def leer_conformidad(spark: SparkSession, rutas: Rutas, tabla: str, sitios: list[str]) -> DataFrame | None:
@@ -59,6 +83,7 @@ def tipar_ofertas(df: DataFrame) -> DataFrame:
     df = (df.withColumn("_version", version)
             .withColumn("_ultima", F.max("_version").over(Window.partitionBy(archivo)))
             .filter("_version = _ultima").drop("_version", "_ultima"))
+    df = corregir_codigo_desde_url(df)
     # Deduplicación: una fila por corrida, sitio, ficha y vendedor (la de la carga más reciente).
     ventana = Window.partitionBy("id_ejecucion", "sitio", "url", "sku_tienda", "vendedor") \
                     .orderBy(F.col("_fecha_carga").desc())

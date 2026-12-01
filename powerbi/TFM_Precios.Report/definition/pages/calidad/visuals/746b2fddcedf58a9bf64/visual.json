@@ -3,7 +3,7 @@
   "name": "746b2fddcedf58a9bf64",
   "position": {
     "x": 24,
-    "y": 152,
+    "y": 192,
     "z": 10000,
     "height": 84,
     "width": 195,
@@ -29,7 +29,7 @@
               },
               "queryRef": "kpi_calidad_captura.Completitud %",
               "nativeQueryRef": "Completitud %",
-              "displayName": "Completitud"
+              "displayName": "Completitud de campos"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Completitud'"
+                  "Value": "'Completitud de campos'"
                 }
               }
             }
@@ -89,7 +89,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Porcentaje de registros con precio, título y EAN o SKU. Meta: 90 %.'"
+                  "Value": "'Fichas con datos que tienen identificador, precio, título y fecha, sobre las fichas con datos.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Completitud de campos'"
                 }
               }
             }

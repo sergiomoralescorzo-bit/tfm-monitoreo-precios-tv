@@ -50,7 +50,7 @@ NOMBRE = "TFM_Precios"
 # Tabla del modelo -> esquema del lakehouse (acceso directo a oro/<esquema>)
 ESQUEMA_DE = {"dim_producto": "dimensiones", "dim_tienda": "dimensiones", "dim_calendario": "dimensiones",
               "fact_precio_diario": "hechos", "fact_ejecucion": "hechos", "fact_evento_comercial": "hechos",
-              "kpi_brecha_precio": "kpis", "kpi_calidad_captura": "kpis"}
+              "kpi_brecha_precio": "kpis", "kpi_brecha_cadena": "kpis", "kpi_calidad_captura": "kpis"}
 # Columnas cuyo tipo en Delta difiere del de la vista de Synapse (la vista hace CAST)
 TIPOS_DELTA = {("kpi_brecha_precio", "precio_promedio"): "double"}
 

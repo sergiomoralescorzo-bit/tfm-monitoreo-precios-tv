@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "7b9f6d06153a0266bdba",
   "position": {
-    "x": 648,
-    "y": 394,
+    "x": 24,
+    "y": 388,
     "z": 2003,
-    "height": 214,
-    "width": 608,
+    "height": 176,
+    "width": 400,
     "tabOrder": 2003
   },
   "visual": {
@@ -32,9 +32,9 @@
               {
                 "textRuns": [
                   {
-                    "value": "Calidad de los datos",
+                    "value": "Calidad de la captura",
                     "textStyle": {
-                      "fontSize": "18pt",
+                      "fontSize": "16pt",
                       "color": "#14365D",
                       "fontFamily": "Segoe UI Semibold",
                       "fontWeight": "bold"
@@ -46,7 +46,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Completitud, emparejamiento, precios atípicos y resultado de cada captura.",
+                    "value": "Qué cobertura respalda la comparación: capturas, fichas y precios atípicos.",
                     "textStyle": {
                       "fontSize": "11pt",
                       "color": "#5B6B7C",

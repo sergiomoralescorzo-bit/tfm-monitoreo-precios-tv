@@ -3,7 +3,7 @@
   "name": "6147738e5e4bd584ffaf",
   "position": {
     "x": 24,
-    "y": 474,
+    "y": 514,
     "z": 22000,
     "height": 222,
     "width": 1232,
@@ -119,7 +119,37 @@
               },
               "queryRef": "fact_precio_diario.precio_referencia_30d",
               "nativeQueryRef": "precio_referencia_30d",
-              "displayName": "Referencia 30 días"
+              "displayName": "Mínimo de 30 días"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_precio_diario"
+                    }
+                  },
+                  "Property": "fecha_precio_referencia"
+                }
+              },
+              "queryRef": "fact_precio_diario.fecha_precio_referencia",
+              "nativeQueryRef": "fecha_precio_referencia",
+              "displayName": "Fecha del mínimo"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_precio_diario"
+                    }
+                  },
+                  "Property": "dias_observados_30d"
+                }
+              },
+              "queryRef": "fact_precio_diario.dias_observados_30d",
+              "nativeQueryRef": "dias_observados_30d",
+              "displayName": "Días observados"
             },
             {
               "field": {
@@ -134,7 +164,7 @@
               },
               "queryRef": "fact_precio_diario.descuento_pct",
               "nativeQueryRef": "descuento_pct",
-              "displayName": "Anunciado"
+              "displayName": "Anunciado (frente a la lista)"
             },
             {
               "field": {
@@ -149,7 +179,37 @@
               },
               "queryRef": "fact_precio_diario.descuento_respaldado",
               "nativeQueryRef": "descuento_respaldado",
-              "displayName": "Respaldado"
+              "displayName": "Frente al mínimo de 30 días"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_precio_diario"
+                    }
+                  },
+                  "Property": "Diferencia (pp)"
+                }
+              },
+              "queryRef": "fact_precio_diario.Diferencia (pp)",
+              "nativeQueryRef": "Diferencia (pp)",
+              "displayName": "Diferencia"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_precio_diario"
+                    }
+                  },
+                  "Property": "Estado del detector"
+                }
+              },
+              "queryRef": "fact_precio_diario.Estado del detector",
+              "nativeQueryRef": "Estado del detector",
+              "displayName": "Estado"
             },
             {
               "field": {
@@ -199,7 +259,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Ofertas marcadas (solo filas con descuento sin respaldo)'"
+                  "Value": "'Ofertas sin respaldo · cada oferta se compara con su menor precio con existencias en los 30 días anteriores a su fecha; el periodo elegido no cambia esa ventana'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Ofertas sin respaldo · cada oferta se compara con su menor precio con existencias en los 30 días anteriores a su fecha; el periodo elegido no cambia esa ventana'"
                 }
               }
             }

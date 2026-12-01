@@ -3,7 +3,7 @@
   "name": "15558cb0660c5616a3b2",
   "position": {
     "x": 438,
-    "y": 152,
+    "y": 192,
     "z": 12000,
     "height": 84,
     "width": 195,
@@ -24,12 +24,12 @@
                       "Entity": "fact_ejecucion"
                     }
                   },
-                  "Property": "Tasa de éxito"
+                  "Property": "Tasa de éxito (texto)"
                 }
               },
-              "queryRef": "fact_ejecucion.Tasa de éxito",
-              "nativeQueryRef": "Tasa de éxito",
-              "displayName": "Ejecuciones exitosas"
+              "queryRef": "fact_ejecucion.Tasa de éxito (texto)",
+              "nativeQueryRef": "Tasa de éxito (texto)",
+              "displayName": "Ejecuciones exitosas (de los intentos)"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Ejecuciones exitosas'"
+                  "Value": "'Ejecuciones exitosas (de los intentos)'"
                 }
               }
             }
@@ -89,7 +89,35 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Porcentaje de capturas por tienda que terminaron en EXITOSA.'"
+                  "Value": "'Intentos con estado exitoso sobre todos los intentos, incluidos los reintentos del mismo día.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Ejecuciones exitosas (de los intentos)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "13D"
                 }
               }
             }

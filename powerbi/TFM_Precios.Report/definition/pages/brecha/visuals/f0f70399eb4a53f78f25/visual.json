@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "f0f70399eb4a53f78f25",
   "position": {
-    "x": 646,
-    "y": 152,
+    "x": 271,
+    "y": 192,
     "z": 12000,
     "height": 84,
-    "width": 299,
+    "width": 232,
     "tabOrder": 12000
   },
   "visual": {
@@ -24,12 +24,12 @@
                       "Entity": "kpi_brecha_precio"
                     }
                   },
-                  "Property": "Brecha máxima %"
+                  "Property": "Producto-días comparados"
                 }
               },
-              "queryRef": "kpi_brecha_precio.Brecha máxima %",
-              "nativeQueryRef": "Brecha máxima %",
-              "displayName": "Brecha máxima"
+              "queryRef": "kpi_brecha_precio.Producto-días comparados",
+              "nativeQueryRef": "Producto-días comparados",
+              "displayName": "Producto-días comparados"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Brecha máxima'"
+                  "Value": "'Producto-días comparados'"
                 }
               }
             }
@@ -89,7 +89,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Mayor brecha porcentual observada en un producto y día del periodo.'"
+                  "Value": "'Unidad de los promedios de esta página: cada producto cuenta una vez por cada día comparado.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Producto-días comparados'"
                 }
               }
             }

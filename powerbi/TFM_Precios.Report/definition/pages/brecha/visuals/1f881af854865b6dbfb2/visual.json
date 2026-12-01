@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "1f881af854865b6dbfb2",
   "position": {
-    "x": 335,
-    "y": 152,
+    "x": 518,
+    "y": 192,
     "z": 11000,
     "height": 84,
-    "width": 299,
+    "width": 232,
     "tabOrder": 11000
   },
   "visual": {
@@ -29,7 +29,7 @@
               },
               "queryRef": "kpi_brecha_precio.Brecha promedio %",
               "nativeQueryRef": "Brecha promedio %",
-              "displayName": "Brecha promedio"
+              "displayName": "Brecha promedio por producto-día"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Brecha promedio'"
+                  "Value": "'Brecha promedio por producto-día'"
                 }
               }
             }
@@ -89,7 +89,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Promedio de (precio más alto − precio más bajo) / precio más bajo, por producto y día, entre cadenas que venden el mismo televisor con stock.'"
+                  "Value": "'(precio más alto − más bajo) / más bajo, promedio por producto-día. El denominador es el precio más bajo.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Brecha promedio por producto-día'"
                 }
               }
             }

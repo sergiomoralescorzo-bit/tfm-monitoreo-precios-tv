@@ -8,8 +8,13 @@
     hechos/fact_ejecucion         corrida × sitio (duración, estados, conteos)
     hechos/fact_evento_comercial  tipo de evento × producto × tienda × día (alertas y resumen, src/medallon/eventos.py)
 
-fact_precio_diario lleva además las columnas del detector de descuentos (src/medallon/detector.py).
-    kpis/kpi_brecha_precio        producto × día con ≥2 cadenas: mínimo, máximo, brecha y cadena más barata
+fact_precio_diario lleva además las columnas del detector de descuentos (src/medallon/detector.py) y las
+de la observación anterior de la misma oferta (fecha_anterior_key, precio_anterior, disponible_anterior,
+dias_desde_anterior), que permiten comparar los mismos modelos entre dos fechas.
+    kpis/kpi_brecha_precio        producto × día con ≥2 cadenas: mínimo, máximo, brecha, cadenas en el mínimo
+                                  (sin desempate) y tiendas y fichas de los dos extremos
+    kpis/kpi_brecha_cadena        producto × día × cadena de los mismos productos: precio, tiendas, ficha y
+                                  si es el mínimo (solo o empatado) o el máximo del día
     kpis/kpi_calidad_captura      sitio × día (última corrida): completitud y emparejamiento (Etapa 1, sección 10)
 """
 from delta.tables import DeltaTable
@@ -52,7 +57,18 @@ def dim_calendario(spark: SparkSession, desde, hasta) -> DataFrame:
         F.date_trunc("week", "fecha").cast("date").alias("inicio_semana"),
         dia_iso.alias("dia_semana"),
         F.element_at(F.array(*[F.lit(d) for d in DIAS]), dia_iso).alias("nombre_dia"),
-        (dia_iso >= 6).alias("es_fin_de_semana"))
+        (dia_iso >= 6).alias("es_fin_de_semana"),
+        (F.col("fecha") == F.lit(hasta).cast("date")).alias("es_ultimo_dia"))
+
+
+def agregar_anterior(fact: DataFrame) -> DataFrame:
+    """Observación anterior de la misma oferta (producto y tienda), que no siempre es el día anterior."""
+    w = Window.partitionBy("producto_key", "tienda_key").orderBy("fecha_key")
+    fecha = lambda c: F.to_date(F.col(c).cast("string"), "yyyyMMdd")  # noqa: E731
+    return (fact.withColumn("fecha_anterior_key", F.lag("fecha_key").over(w))
+                .withColumn("precio_anterior", F.lag("precio_venta").over(w))
+                .withColumn("disponible_anterior", F.lag("disponible").over(w))
+                .withColumn("dias_desde_anterior", F.datediff(fecha("fecha_key"), fecha("fecha_anterior_key"))))
 
 
 def fact_precio_diario(ofertas: DataFrame, tiendas: DataFrame) -> DataFrame:
@@ -76,23 +92,64 @@ def fact_ejecucion(ejecuciones: DataFrame, tiendas: DataFrame) -> DataFrame:
                     "no_encontrados", "errores", "bloqueados", "registros", "en_alcance", "estado", "mensaje"))
 
 
-def kpi_brecha_precio(fact: DataFrame, tiendas: DataFrame) -> DataFrame:
-    """Por producto y día, el precio de cada cadena (el menor de sus sitios) y la brecha entre cadenas.
+def kpi_brecha_cadena(fact: DataFrame, tiendas: DataFrame) -> DataFrame:
+    """Por producto, día y cadena: el menor precio de sus sitios, las tiendas que lo dan y una ficha.
     Solo productos con GTIN vendidos por al menos dos cadenas ese día y con stock. Los precios marcados
     como atípicos (motivos_atipico) no entran: un precio de lista publicado como venta inflaba la brecha
-    media del día (19-nov: 6,8 % con dos Caixun de Olímpica y 3,1 % sin ellos)."""
-    por_cadena = (fact.filter("disponible AND metodo_emparejamiento <> 'SIN_EMPAREJAR' AND motivos_atipico IS NULL")
-                  .join(F.broadcast(tiendas.select("tienda_key", "cadena")), "tienda_key")
-                  .groupBy("fecha_key", "producto_key", "cadena").agg(F.min("precio_venta").alias("precio")))
+    media del día (19-nov: 6,8 % con dos Caixun de Olímpica y 3,1 % sin ellos). Los empates en el mínimo
+    quedan como empates (`es_minimo` en varias cadenas), sin desempate por nombre."""
+    if "url" not in fact.columns:
+        fact = fact.withColumn("url", F.lit(None).cast("string"))
+    base = (fact.filter("disponible AND metodo_emparejamiento <> 'SIN_EMPAREJAR' AND motivos_atipico IS NULL")
+            .join(F.broadcast(tiendas.select("tienda_key", "tienda", "cadena")), "tienda_key")
+            .withColumn("_min_cadena", F.min("precio_venta").over(
+                Window.partitionBy("fecha_key", "producto_key", "cadena"))))
+    en_min = F.col("precio_venta") == F.col("_min_cadena")
+    por_cadena = (base.groupBy("fecha_key", "producto_key", "cadena")
+                  .agg(F.min("precio_venta").alias("precio"),
+                       F.concat_ws(", ", F.array_sort(F.collect_set(F.when(en_min, F.col("tienda"))))).alias("tiendas"),
+                       F.min(F.when(en_min, F.col("url"))).alias("url")))
+    w = Window.partitionBy("fecha_key", "producto_key")
+    return (por_cadena
+            .withColumn("n_cadenas", F.count("*").over(w))
+            .withColumn("_min", F.min("precio").over(w)).withColumn("_max", F.max("precio").over(w))
+            .filter("n_cadenas >= 2")
+            .withColumn("es_minimo", F.col("precio") == F.col("_min"))
+            .withColumn("n_cadenas_en_minimo", F.sum(F.col("es_minimo").cast("int")).over(w))
+            .withColumn("es_minimo_unico", F.col("es_minimo") & (F.col("n_cadenas_en_minimo") == 1))
+            .withColumn("es_maximo", (F.col("precio") == F.col("_max")) & (F.col("_max") > F.col("_min")))
+            .drop("_min", "_max"))
+
+
+def kpi_brecha_precio(fact: DataFrame, tiendas: DataFrame, por_cadena: DataFrame | None = None) -> DataFrame:
+    """Por producto y día, la brecha entre cadenas (precio de cada cadena: el menor de sus sitios).
+
+    `cadena_mas_barata` se conserva como antes (en un empate, la primera por nombre) por compatibilidad con
+    el tablero; `cadena_mas_barata_unica` queda nula cuando hay empate en el mínimo y `cadenas_en_minimo`
+    nombra a todas las empatadas. `tiendas_min`/`url_min` y `tiendas_max`/`url_max` identifican los extremos."""
+    pc = por_cadena if por_cadena is not None else kpi_brecha_cadena(fact, tiendas)
     ventana = Window.partitionBy("fecha_key", "producto_key").orderBy("precio", "cadena")
-    return (por_cadena.withColumn("_n", F.row_number().over(ventana))
+    texto = lambda cond, col: F.concat_ws(", ", F.array_sort(F.collect_list(F.when(cond, F.col(col)))))  # noqa: E731
+    n_max = F.sum(F.col("es_maximo").cast("int"))
+    return (pc.withColumn("_n", F.row_number().over(ventana))
             .groupBy("fecha_key", "producto_key")
             .agg(F.count("*").alias("n_cadenas"), F.min("precio").alias("precio_min"),
                  F.max("precio").alias("precio_max"), F.round(F.avg("precio"), 0).alias("precio_promedio"),
-                 F.first(F.when(F.col("_n") == 1, F.col("cadena")), ignorenulls=True).alias("cadena_mas_barata"))
-            .filter("n_cadenas >= 2")
+                 F.first(F.when(F.col("_n") == 1, F.col("cadena")), ignorenulls=True).alias("cadena_mas_barata"),
+                 F.max("n_cadenas_en_minimo").alias("n_cadenas_en_minimo"),
+                 texto(F.col("es_minimo"), "cadena").alias("cadenas_en_minimo"),
+                 F.first(F.when(F.col("es_minimo_unico"), F.col("cadena")), ignorenulls=True).alias("cadena_mas_barata_unica"),
+                 n_max.alias("_n_max"),
+                 F.first(F.when(F.col("es_maximo"), F.col("cadena")), ignorenulls=True).alias("_cadena_max"),
+                 texto(F.col("es_minimo"), "tiendas").alias("tiendas_min"),
+                 F.min(F.when(F.col("es_minimo"), F.col("url"))).alias("url_min"),
+                 texto(F.col("es_maximo"), "tiendas").alias("tiendas_max"),
+                 F.min(F.when(F.col("es_maximo"), F.col("url"))).alias("url_max"))
+            .withColumn("cadena_mas_cara", F.when(F.col("_n_max") == 1, F.col("_cadena_max")))
+            .drop("_n_max", "_cadena_max")
             .withColumn("brecha_abs", F.col("precio_max") - F.col("precio_min"))
-            .withColumn("brecha_pct", F.round(F.col("brecha_abs") / F.col("precio_min"), 4)))
+            .withColumn("brecha_pct", F.round(F.col("brecha_abs") / F.col("precio_min"), 4))
+            .withColumn("es_empate", F.col("brecha_abs") == 0))
 
 
 def kpi_calidad_captura(ofertas: DataFrame, catalogo: DataFrame, tiendas: DataFrame) -> DataFrame:
@@ -134,23 +191,31 @@ def construir(spark: SparkSession, rutas: Rutas, sitios: list[str] = SITIOS) -> 
     rango = ofertas.agg(F.min("fecha_col"), F.max("fecha_col")).first()
 
     p = detector.parametros()
-    fact = detector.agregar_columnas(fact_precio_diario(ofertas, tiendas), p).cache()
+    fact = agregar_anterior(detector.agregar_columnas(fact_precio_diario(ofertas, tiendas), p)).cache()
+    hay_ejecuciones = DeltaTable.isDeltaTable(spark, rutas.plata("control/ejecuciones"))
+    ejecuciones = spark.read.format("delta").load(rutas.plata("control/ejecuciones")) if hay_ejecuciones else None
+    # Capturas válidas (sitio y día con una ejecución EXITOSA): referencia de los productos desaparecidos.
+    validas = (fact_ejecucion(ejecuciones, tiendas).filter("estado = 'EXITOSA'")
+               .select("tienda_key", "fecha_key").distinct()) if hay_ejecuciones else None
+    brecha_cadena = kpi_brecha_cadena(fact, tiendas).cache()
     resumen = {
         "dimensiones/dim_tienda": guardar(tiendas, rutas.oro("dimensiones/dim_tienda")),
         "dimensiones/dim_producto": guardar(catalogo, rutas.oro("dimensiones/dim_producto")),
         "dimensiones/dim_calendario": guardar(dim_calendario(spark, rango[0], rango[1]),
                                               rutas.oro("dimensiones/dim_calendario")),
         "hechos/fact_precio_diario": guardar(fact, rutas.oro("hechos/fact_precio_diario")),
-        "hechos/fact_evento_comercial": guardar(eventos.fact_evento_comercial(fact, p),
+        "hechos/fact_evento_comercial": guardar(eventos.fact_evento_comercial(fact, p, validas),
                                                 rutas.oro("hechos/fact_evento_comercial")),
-        "kpis/kpi_brecha_precio": guardar(kpi_brecha_precio(fact, tiendas), rutas.oro("kpis/kpi_brecha_precio")),
+        "kpis/kpi_brecha_precio": guardar(kpi_brecha_precio(fact, tiendas, brecha_cadena),
+                                          rutas.oro("kpis/kpi_brecha_precio")),
+        "kpis/kpi_brecha_cadena": guardar(brecha_cadena, rutas.oro("kpis/kpi_brecha_cadena")),
         "kpis/kpi_calidad_captura": guardar(kpi_calidad_captura(ofertas, catalogo, tiendas),
                                             rutas.oro("kpis/kpi_calidad_captura")),
     }
-    if DeltaTable.isDeltaTable(spark, rutas.plata("control/ejecuciones")):
-        ejecuciones = spark.read.format("delta").load(rutas.plata("control/ejecuciones"))
+    if hay_ejecuciones:
         resumen["hechos/fact_ejecucion"] = guardar(fact_ejecucion(ejecuciones, tiendas),
                                                    rutas.oro("hechos/fact_ejecucion"))
+    brecha_cadena.unpersist()
     fact.unpersist()
     ofertas.unpersist()
     return resumen

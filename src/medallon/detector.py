@@ -9,6 +9,10 @@ Agrega columnas a `fact_precio_diario`, que comparte su nivel de detalle (produc
     descuento_respaldado    1 − venta / referencia (negativo si la venta supera a la referencia)
     descuento_sin_respaldo  verdadero si descuento_pct (el anunciado, 1 − venta / lista) supera al
                             respaldado en más de `margen`; nulo si la oferta no es evaluable
+    fecha_precio_referencia fecha más reciente de la ventana en que se observó el precio de referencia
+    estado_detector         etapa del embudo: SIN_EXISTENCIAS, SIN_DESCUENTO (no anuncia rebaja),
+                            HISTORIAL_INSUFICIENTE (sin referencia o con menos días observados que el
+                            mínimo), RESPALDADO o SIN_RESPALDO
 
 Una oferta es evaluable si ese día tiene existencias, anuncia un descuento (lista > venta) y la ventana
 tiene al menos `min_dias_observados` días con existencias. Si no, las dos últimas columnas quedan nulas:
@@ -50,12 +54,23 @@ def agregar_columnas(fact, p: dict | None = None):
          .rangeBetween(-ventana, -1))
     df = (fact.withColumn("_dia", dia).withColumn("_venta_stock", venta_con_stock)
           .withColumn("precio_referencia_30d", F.min("_venta_stock").over(w))
-          .withColumn("dias_observados_30d", F.count("_venta_stock").over(w).cast("int")))
+          .withColumn("dias_observados_30d", F.count("_venta_stock").over(w).cast("int"))
+          .withColumn("_obs", F.collect_list(F.when(F.col("_venta_stock").isNotNull(),
+                                                    F.struct(F.col("_dia").alias("d"),
+                                                             F.col("_venta_stock").alias("v")))).over(w)))
+    # Último día de la ventana con el precio de referencia (días desde 2000-01-01 → fecha).
+    ultimo_ref = F.expr("array_max(transform(filter(_obs, x -> x.v = precio_referencia_30d), x -> x.d))")
+    df = df.withColumn("fecha_precio_referencia", F.date_add(F.lit("2000-01-01").cast("date"), ultimo_ref))
     evaluable = (F.col("disponible") & F.col("descuento_pct").isNotNull()
                  & F.col("precio_referencia_30d").isNotNull()
                  & (F.col("dias_observados_30d") >= int(d["min_dias_observados"])))
     respaldado = F.round(1 - F.col("precio_venta") / F.col("precio_referencia_30d"), 4)
-    return (df.withColumn("descuento_respaldado", F.when(evaluable, respaldado))
+    df = (df.withColumn("descuento_respaldado", F.when(evaluable, respaldado))
             .withColumn("descuento_sin_respaldo",
-                        F.when(evaluable, F.round(F.col("descuento_pct") - respaldado, 4) > float(d["margen"])))
-            .drop("_dia", "_venta_stock"))
+                        F.when(evaluable, F.round(F.col("descuento_pct") - respaldado, 4) > float(d["margen"]))))
+    estado = (F.when(~F.coalesce(F.col("disponible"), F.lit(False)), "SIN_EXISTENCIAS")
+               .when(F.col("descuento_pct").isNull(), "SIN_DESCUENTO")
+               .when(F.col("descuento_sin_respaldo").isNull(), "HISTORIAL_INSUFICIENTE")
+               .when(F.col("descuento_sin_respaldo"), "SIN_RESPALDO")
+               .otherwise("RESPALDADO"))
+    return df.withColumn("estado_detector", estado).drop("_dia", "_venta_stock", "_obs")

@@ -3,7 +3,7 @@
   "name": "7a7fc270841a582fbcf2",
   "position": {
     "x": 852,
-    "y": 152,
+    "y": 192,
     "z": 14000,
     "height": 84,
     "width": 195,
@@ -24,12 +24,12 @@
                       "Entity": "fact_ejecucion"
                     }
                   },
-                  "Property": "Ejecuciones fallidas"
+                  "Property": "Fichas consultadas (texto)"
                 }
               },
-              "queryRef": "fact_ejecucion.Ejecuciones fallidas",
-              "nativeQueryRef": "Ejecuciones fallidas",
-              "displayName": "Ejecuciones fallidas"
+              "queryRef": "fact_ejecucion.Fichas consultadas (texto)",
+              "nativeQueryRef": "Fichas consultadas (texto)",
+              "displayName": "Fichas consultadas / descubiertas"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Ejecuciones fallidas'"
+                  "Value": "'Fichas consultadas / descubiertas'"
                 }
               }
             }
@@ -89,7 +89,35 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Capturas por tienda que no obtuvieron ningún precio. 0 = ninguna falló; en blanco = sin ejecuciones en el periodo.'"
+                  "Value": "'Fichas consultadas sobre fichas descubiertas en las capturas exitosas o parciales.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Fichas consultadas / descubiertas'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "13D"
                 }
               }
             }

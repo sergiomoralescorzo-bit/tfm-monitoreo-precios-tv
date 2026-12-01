@@ -3,7 +3,7 @@
   "name": "652af6a17aa2a331b784",
   "position": {
     "x": 640,
-    "y": 248,
+    "y": 288,
     "z": 21000,
     "height": 214,
     "width": 616,
@@ -28,7 +28,8 @@
               },
               "queryRef": "dim_calendario.fecha",
               "nativeQueryRef": "fecha",
-              "active": true
+              "active": true,
+              "displayName": "Fecha"
             }
           ]
         },
@@ -64,6 +65,19 @@
               }
             },
             "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Descuentos sin respaldo por día'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
               "expr": {
                 "Literal": {
                   "Value": "'Descuentos sin respaldo por día'"

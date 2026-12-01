@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
   "name": "8ae878701d4983de1af4",
   "position": {
-    "x": 24,
-    "y": 394,
+    "x": 856,
+    "y": 200,
     "z": 2002,
-    "height": 214,
-    "width": 608,
+    "height": 176,
+    "width": 400,
     "tabOrder": 2002
   },
   "visual": {
@@ -34,7 +34,7 @@
                   {
                     "value": "Evolución diaria",
                     "textStyle": {
-                      "fontSize": "18pt",
+                      "fontSize": "16pt",
                       "color": "#14365D",
                       "fontFamily": "Segoe UI Semibold",
                       "fontWeight": "bold"
@@ -46,7 +46,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Cómo se movieron los precios y la brecha día a día, por tienda y por producto.",
+                    "value": "Qué cambió desde la captura anterior, por tienda y por modelo.",
                     "textStyle": {
                       "fontSize": "11pt",
                       "color": "#5B6B7C",

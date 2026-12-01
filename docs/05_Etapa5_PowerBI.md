@@ -105,7 +105,7 @@ Evolución diaria no tiene indicadores, así que su contenido empieza en y = 152
 | Apertura en Power BI Desktop 2.158 (Microsoft Store) | Abre el modelo, las vistas Modelo, DAX y TMDL, y el informe; los visuales ejecutan sus consultas |
 | Estado de las 22 medidas en el motor local (`$SYSTEM.TMSCHEMA_MEASURES`) | **22 en estado Ready**: el DAX compila |
 | Relaciones | 9 activas |
-| Registro de Desktop | Solo hay errores de servicios en la nube ajenos al proyecto (Copilot, 401) y un primer intento de carga que se reintentó bien. Hay una advertencia `DateSlicerNoData` porque el modelo todavía no tenía datos |
+| Registro de Desktop | Solo hay errores de servicios en la nube ajenos al proyecto (401) y un primer intento de carga que se reintentó bien. Hay una advertencia `DateSlicerNoData` porque el modelo todavía no tenía datos |
 | Actualización completa (con cuenta de UNIR) | 11 s, sin errores |
 | Medidas con datos frente a la Etapa 4 | Ofertas 1.800 (898 + 902), productos 436, emparejamiento 87,2 % cada día, 134 productos comparados, brecha máxima 40,1 %, 13 ejecuciones con 100 % de éxito: **todo coincide** |
 | *Tienda más barata* | Lista los empates, por ejemplo "Alkosto, Jumbo, Ktronix, Olímpica" en el CHALLENGER 65" a $ 3.099.900 |

@@ -3,7 +3,7 @@
   "name": "623fbba45e0f5f16a15f",
   "position": {
     "x": 799,
-    "y": 76,
+    "y": 116,
     "z": 8000,
     "height": 64,
     "width": 295,
@@ -28,7 +28,8 @@
               },
               "queryRef": "dim_producto.descripcion",
               "nativeQueryRef": "descripcion",
-              "active": true
+              "active": true,
+              "displayName": "Producto"
             }
           ]
         }

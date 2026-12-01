@@ -3,7 +3,7 @@
   "name": "21ac6733e4d45d95913a",
   "position": {
     "x": 848,
-    "y": 430,
+    "y": 470,
     "z": 22000,
     "height": 266,
     "width": 408,
@@ -28,7 +28,8 @@
               },
               "queryRef": "dim_calendario.fecha",
               "nativeQueryRef": "fecha",
-              "active": true
+              "active": true,
+              "displayName": "Fecha"
             }
           ]
         },
@@ -46,7 +47,8 @@
                 }
               },
               "queryRef": "dim_tienda.tienda",
-              "nativeQueryRef": "tienda"
+              "nativeQueryRef": "tienda",
+              "displayName": "Tienda"
             }
           ]
         },
@@ -82,6 +84,19 @@
               }
             },
             "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Productos con precio por tienda'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
               "expr": {
                 "Literal": {
                   "Value": "'Productos con precio por tienda'"

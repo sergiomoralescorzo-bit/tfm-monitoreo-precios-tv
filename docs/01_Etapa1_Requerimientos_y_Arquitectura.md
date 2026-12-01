@@ -5,7 +5,6 @@
 
 | Versión | Cambio |
 |---|---|
-| 0.1 | Primer alcance: iPhone en cinco cadenas (archivado en `archivo/iphone/`) |
 | 0.2 | Categoría Televisores, cuatro cadenas, alternativa por referencia del fabricante y universo de productos como unión de las cadenas ([Anexo A2](anexos/A2_viabilidad_televisores.md)) |
 | 0.3 | Notas de estado vigente (26-nov-2026): Scrapling en Éxito, RNF-01 a 150 min, orquestación con pipelines de Synapse y medallón diario con Spark local. El texto original se conserva y cada cambio se anota donde aplica |
 
@@ -29,11 +28,10 @@ El sistema captura a diario el precio, la disponibilidad y la identificación de
 **Incluido:** televisores de todas las marcas con tecnología vigente (LED, QLED, QNED, NanoCell, OLED, Mini LED), vendidos por el propio retailer.
 **Excluido:** equipos usados, reacondicionados o de exhibición; combos (TV + otro producto); ofertas de vendedores externos del marketplace; tecnologías descontinuadas (CRT, LCD, plasma, DLP); monitores y pantallas industriales.
 
-> **Impacto en el planteamiento:** el texto del TFM menciona "teléfonos móviles marca Apple" y "cinco cadenas". Hay que actualizarlo a **televisores** y **cuatro cadenas (cinco sitios web)**. Esto afecta al resumen, la introducción, la motivación, el objetivo general y los objetivos específicos.
 
 ## 2. Fuentes
 
-Son cuatro cadenas y cinco sitios web. La viabilidad se verificó el 13 de octubre de 2026 (anexos [A1](anexos/A1_viabilidad_fuentes.md) y [A2](anexos/A2_viabilidad_televisores.md)); la configuración está en `config/fuentes.yaml`.
+Son cuatro cadenas y cinco sitios web. La viabilidad se verificó el 13 de octubre de 2026 (anexo [A2](anexos/A2_viabilidad_televisores.md)); la configuración está en `config/fuentes.yaml`.
 
 | Cadena | Sitio(s) | Vía de captura | ¿Publica EAN? | TV propios con stock (13-oct) |
 |---|---|---|---|---|

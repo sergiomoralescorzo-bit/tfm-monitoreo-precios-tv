@@ -1,0 +1,133 @@
+/// Producto × día × cadena de los productos comparados: precio de la cadena y si es el mínimo (solo o empatado) o el máximo.
+table kpi_brecha_cadena
+	lineageTag: 19dea370-acb8-573e-8dd0-df60b530d795
+
+	column fecha_key
+		dataType: int64
+		isHidden
+		lineageTag: 83a9d850-8b93-5266-9fe0-b081386c9c37
+		summarizeBy: none
+		sourceColumn: fecha_key
+
+		annotation SummarizationSetBy = User
+
+	column producto_key
+		dataType: string
+		isHidden
+		lineageTag: de95519f-a089-56f1-b7fc-b083ff6effea
+		summarizeBy: none
+		sourceColumn: producto_key
+
+		annotation SummarizationSetBy = User
+
+	column cadena
+		dataType: string
+		lineageTag: e23e9f07-e26e-54c6-b983-91c89bdb095b
+		summarizeBy: none
+		sourceColumn: cadena
+
+		annotation SummarizationSetBy = User
+
+	column precio
+		dataType: int64
+		formatString: \$ #,0
+		lineageTag: 59fe61af-9f24-5db7-8e19-985fbe8a0b39
+		summarizeBy: none
+		sourceColumn: precio
+
+		annotation SummarizationSetBy = User
+
+	column tiendas
+		dataType: string
+		lineageTag: ffd03e5a-7570-549f-8457-ccf7ef843829
+		summarizeBy: none
+		sourceColumn: tiendas
+
+		annotation SummarizationSetBy = User
+
+	column url
+		dataType: string
+		dataCategory: WebUrl
+		lineageTag: 9ec62acc-2e4b-55f3-865f-67fe92919124
+		summarizeBy: none
+		sourceColumn: url
+
+		annotation SummarizationSetBy = User
+
+	column n_cadenas
+		dataType: int64
+		formatString: 0
+		lineageTag: dd8f6d41-2f7c-5916-90d6-c195faa7f3ca
+		summarizeBy: none
+		sourceColumn: n_cadenas
+
+		annotation SummarizationSetBy = User
+
+	column es_minimo
+		dataType: boolean
+		lineageTag: ee6bdf64-f688-5565-ac66-bc01b69e9a1f
+		summarizeBy: none
+		sourceColumn: es_minimo
+
+		annotation SummarizationSetBy = User
+
+	column n_cadenas_en_minimo
+		dataType: int64
+		formatString: 0
+		lineageTag: 861909be-1e6a-5f00-9e80-edaddd29a2ee
+		summarizeBy: none
+		sourceColumn: n_cadenas_en_minimo
+
+		annotation SummarizationSetBy = User
+
+	column es_minimo_unico
+		dataType: boolean
+		lineageTag: 36f3f666-a8cf-5790-b81a-90c664dd7e41
+		summarizeBy: none
+		sourceColumn: es_minimo_unico
+
+		annotation SummarizationSetBy = User
+
+	column es_maximo
+		dataType: boolean
+		lineageTag: af2874aa-da73-59a5-bd0b-3497bf955f23
+		summarizeBy: none
+		sourceColumn: es_maximo
+
+		annotation SummarizationSetBy = User
+
+	/// Producto-días en que la cadena tuvo el menor precio sin empate.
+	measure 'Más barata sola' = CALCULATE ( COUNTROWS ( kpi_brecha_cadena ), kpi_brecha_cadena[es_minimo_unico] == TRUE () )
+		formatString: #,0
+		displayFolder: Brecha entre cadenas
+		lineageTag: 65ac09b0-b494-56d2-9c48-099c205d9f16
+
+	/// Producto-días en que la cadena comparte el menor precio con otra.
+	measure 'Empata en el mínimo' = CALCULATE ( COUNTROWS ( kpi_brecha_cadena ), kpi_brecha_cadena[es_minimo] == TRUE (), kpi_brecha_cadena[es_minimo_unico] == FALSE () )
+		formatString: #,0
+		displayFolder: Brecha entre cadenas
+		lineageTag: 3d6f84d0-8b3d-5b3f-995b-92fd61e83726
+
+	/// Producto-días en que la cadena tuvo un precio mayor que el mínimo.
+	measure 'No es la más barata' = CALCULATE ( COUNTROWS ( kpi_brecha_cadena ), kpi_brecha_cadena[es_minimo] == FALSE () )
+		formatString: #,0
+		displayFolder: Brecha entre cadenas
+		lineageTag: 79dae773-0ad8-5ca5-b63a-d7a4bb51c563
+
+	/// Producto-días en que la cadena tuvo precio comparable.
+	measure 'Participación' = COUNTROWS ( kpi_brecha_cadena )
+		formatString: #,0
+		displayFolder: Brecha entre cadenas
+		lineageTag: 6b6395f7-38bd-589a-83ab-a0c9740c0b6d
+
+	partition kpi_brecha_cadena = m
+		mode: import
+		source =
+				let
+				    Origen = Sql.Database(Servidor, BaseDatos),
+				    Vista = Origen{[Schema = "oro", Item = "kpi_brecha_cadena"]}[Data]
+				in
+				    Vista
+
+	annotation PBI_ResultType = Table
+

@@ -3,7 +3,7 @@
   "name": "c73a31de4ae52300b4fe",
   "position": {
     "x": 24,
-    "y": 152,
+    "y": 192,
     "z": 10000,
     "height": 84,
     "width": 195,
@@ -24,12 +24,12 @@
                       "Entity": "fact_precio_diario"
                     }
                   },
-                  "Property": "Ofertas evaluables"
+                  "Property": "Con descuento anunciado"
                 }
               },
-              "queryRef": "fact_precio_diario.Ofertas evaluables",
-              "nativeQueryRef": "Ofertas evaluables",
-              "displayName": "Ofertas evaluables"
+              "queryRef": "fact_precio_diario.Con descuento anunciado",
+              "nativeQueryRef": "Con descuento anunciado",
+              "displayName": "Con descuento anunciado"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Ofertas evaluables'"
+                  "Value": "'Con descuento anunciado'"
                 }
               }
             }
@@ -89,7 +89,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Con existencias, descuento anunciado y al menos 20 días observados en los 30 anteriores.'"
+                  "Value": "'Ofertas con existencias y precio de lista mayor que el de venta.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Con descuento anunciado'"
                 }
               }
             }

@@ -3,7 +3,7 @@
   "name": "f7b8dda7db6f5c13a07d",
   "position": {
     "x": 505,
-    "y": 76,
+    "y": 116,
     "z": 5000,
     "height": 64,
     "width": 135,
@@ -28,7 +28,8 @@
               },
               "queryRef": "dim_producto.tecnologia",
               "nativeQueryRef": "tecnologia",
-              "active": true
+              "active": true,
+              "displayName": "Tecnología"
             }
           ]
         }

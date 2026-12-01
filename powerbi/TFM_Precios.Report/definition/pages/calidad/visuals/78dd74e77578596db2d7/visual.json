@@ -3,7 +3,7 @@
   "name": "78dd74e77578596db2d7",
   "position": {
     "x": 1059,
-    "y": 152,
+    "y": 192,
     "z": 15000,
     "height": 84,
     "width": 197,
@@ -29,7 +29,7 @@
               },
               "queryRef": "fact_precio_diario.Precios atípicos",
               "nativeQueryRef": "Precios atípicos",
-              "displayName": "Precios atípicos"
+              "displayName": "Precios atípicos (clic: detalle)"
             }
           ]
         }
@@ -49,7 +49,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Precios atípicos'"
+                  "Value": "'Precios atípicos (clic: detalle)'"
                 }
               }
             }
@@ -89,7 +89,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Precios marcados por los controles de calidad (descuento excesivo, cambio brusco, fuera de rango…). 0 = ninguno; en blanco = sin datos.'"
+                  "Value": "'Producto-tienda-días con un precio marcado como atípico. Clic para ver el detalle por motivo.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Precios atípicos (clic: detalle)'"
                 }
               }
             }

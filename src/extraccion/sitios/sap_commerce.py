@@ -4,6 +4,7 @@ import re
 
 from bs4 import BeautifulSoup
 
+from src.catalogo import gtin
 from src.extraccion.modelos import EstadoExtraccion, RegistroCaptura
 from src.extraccion.sitios.base import Contexto, Objetivo, a_entero, registro
 
@@ -26,6 +27,26 @@ def _meta(nodo, prop: str) -> str | None:
     if t is None:
         return None
     return t.get("content") or t.get("href") or t.get_text(" ", strip=True) or None
+
+
+def _codigo_producto(s, html: str, url: str, titulo_tag) -> str | None:
+    """Código del producto de la ficha (EAN-13 en estos sitios).
+
+    Desde noviembre de 2026 algunas fichas incluyen un producto relacionado oculto (por ejemplo, un
+    parlante) con sus propios microdatos `itemprop="sku"`, mientras el producto principal ya no publica
+    el suyo. Tomar el primer `sku` de la página asignaba el código del relacionado a decenas de
+    televisores. Orden de preferencia: el código de la URL `/p/<código>` si coincide con el objeto de
+    analítica o tiene dígito de control válido; el `id` del objeto de analítica; el `sku` de los
+    microdatos del producto que contiene el título."""
+    m = _EAN_URL.search((url or "").split("?")[0])
+    del_url = m.group(1) if m else None
+    analitica = re.findall(r"id:\s*'(\d{8,14})',\s*price", html)
+    if del_url and (del_url in analitica or gtin.es_valido(del_url)):
+        return del_url
+    if analitica:
+        return analitica[0]
+    principal = titulo_tag.find_parent(attrs={"itemtype": re.compile(r"schema.org/Product$")}) if titulo_tag else None
+    return _meta(principal, "sku") if principal is not None else _meta(s, "sku")
 
 
 def _precio_analitica(html: str, sku: str | None) -> int | None:
@@ -58,7 +79,7 @@ def parsear_ficha(html: str, url: str, ctx: Contexto, ruta_bronze: str | None) -
         mensaje = ("Redirige a una página que no es ficha (producto retirado)" if "/p/" not in url
                    else "La página no tiene microdatos de producto/oferta")
         return registro(ctx, url, EstadoExtraccion.NO_ENCONTRADO, ruta_bronze, mensaje=mensaje)
-    sku = _meta(s, "sku")
+    sku = _codigo_producto(s, html, url, titulo_tag)
     precio = _precio_analitica(html, sku) or precio
     marca_nodo = s.find(attrs={"itemprop": "brand"})
     disponibilidad = _meta(oferta, "availability") or ""

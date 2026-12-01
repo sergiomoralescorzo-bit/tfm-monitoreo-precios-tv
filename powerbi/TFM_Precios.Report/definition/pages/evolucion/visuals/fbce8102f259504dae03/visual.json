@@ -3,9 +3,9 @@
   "name": "fbce8102f259504dae03",
   "position": {
     "x": 24,
-    "y": 152,
+    "y": 192,
     "z": 20000,
-    "height": 544,
+    "height": 266,
     "width": 812,
     "tabOrder": 20000
   },
@@ -28,7 +28,8 @@
               },
               "queryRef": "dim_calendario.fecha",
               "nativeQueryRef": "fecha",
-              "active": true
+              "active": true,
+              "displayName": "Fecha"
             }
           ]
         },
@@ -46,7 +47,8 @@
                 }
               },
               "queryRef": "dim_tienda.tienda",
-              "nativeQueryRef": "tienda"
+              "nativeQueryRef": "tienda",
+              "displayName": "Tienda"
             }
           ]
         },
@@ -84,7 +86,20 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Precio promedio por tienda'"
+                  "Value": "'Precio promedio del catálogo observado, por tienda (cambia si cambia el surtido capturado)'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Precio promedio del catálogo observado, por tienda (cambia si cambia el surtido capturado)'"
                 }
               }
             }
