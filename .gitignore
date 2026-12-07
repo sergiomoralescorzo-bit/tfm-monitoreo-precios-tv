@@ -26,3 +26,6 @@ docs/Propuesta_*.md
 *.tmp
 Thumbs.db
 desktop.ini
+
+# Documentación técnica por etapa: queda en local, la explica la memoria del TFM
+docs/

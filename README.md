@@ -42,7 +42,6 @@ Spark corre en modo local dentro del contenedor del medallón (PySpark 3.4 y Del
 | `src/validacion/` | Programa de validación con las métricas de la memoria (cobertura, completitud, emparejamiento, identificación correcta, tiempo y demás) | 6 |
 | `tests/` | Pruebas rápidas con respuestas reales guardadas y reducidas, sin conexión a internet | 2 a 6 |
 | `tests_spark/` | Pruebas de las capas plata y oro en un contenedor con la misma versión de Spark de producción | 3 y 4 |
-| `docs/` | Documentación técnica por etapa y anexos de viabilidad | Todas |
 
 Las fases son las de la metodología propuesta en el capítulo 5 de la memoria: 1) alcance y requisitos, 2) extracción, 3) orquestación y capas, 4) modelo analítico, 5) visualización y distribución, 6) evaluación.
 
@@ -97,11 +96,11 @@ docker run --rm -v "${PWD}:/app" tfm-spark-pruebas
 docker run --rm -v "${PWD}:/app" -v "C:\lago_prueba:/lago" -e PYTHONPATH=/app --entrypoint python tfm-medallon:local -m src.validacion.metricas calcular --lago /lago --salida /app/data/validacion
 ```
 
-Con `--hasta 20261130` el cálculo se limita al corte de datos de la memoria y reproduce las cifras del capítulo 5: cobertura sobre las fichas descubiertas, identificación automática y tras la revisión (mismo GTIN válido), y peor tiempo de `pl_orquestador_diario`. El detalle de cada métrica está en `docs/06_Etapa6_Validacion.md`.
+Con `--hasta 20261130` el cálculo se limita al corte de datos de la memoria y reproduce las cifras del capítulo 5: cobertura sobre las fichas descubiertas, identificación automática y tras la revisión (mismo GTIN válido), y peor tiempo de `pl_orquestador_diario`. El detalle de cada métrica está en el capítulo 5 de la memoria del TFM.
 
 ## Despliegue en Azure
 
-`infra/desplegar.ps1` construye y publica las dos imágenes. También crea el lago, los trabajos de Container Apps, las canalizaciones y el disparador de Synapse, las Logic Apps de avisos y los permisos. Sus pasos se pueden repetir sin duplicar recursos. Los parámetros (grupo de recursos, región, nombres y correos de aviso) van al inicio del script y se ajustan a la suscripción de quien despliega. `infra/fabric.py` monta el tablero en Microsoft Fabric con accesos directos a la capa oro. El detalle de cada etapa está en `docs/`.
+`infra/desplegar.ps1` construye y publica las dos imágenes. También crea el lago, los trabajos de Container Apps, las canalizaciones y el disparador de Synapse, las Logic Apps de avisos y los permisos. Sus pasos se pueden repetir sin duplicar recursos. Los parámetros (grupo de recursos, región, nombres y correos de aviso) van al inicio del script y se ajustan a la suscripción de quien despliega. `infra/fabric.py` monta el tablero en Microsoft Fabric con accesos directos a la capa oro.
 
 ## Captura responsable
 
@@ -109,7 +108,7 @@ Con `--hasta 20261130` el cálculo se limita al corte de datos de la memoria y r
 - Una petición a la vez por sitio, con una pausa mínima de 1,5 s (3 s en Éxito).
 - En Alkosto, Ktronix, Jumbo y Olímpica el cliente HTTP se presenta con un agente de usuario identificable.
 - Se capturan solo las ofertas del vendedor propio de cada cadena.
-- Desde el 16-nov-2026, Éxito se captura con Scrapling, un navegador que no se presenta como automatizado y resuelve el desafío de Cloudflare que el sitio exige desde el 12-nov. No usa proxies ni rotación de identidades. Es un cambio frente a la política inicial de la Etapa 1, que no admitía superar bloqueos. La decisión es del grupo y la memoria del TFM la declara (`docs/01_Etapa1_Requerimientos_y_Arquitectura.md`, sección 2).
+- Desde el 16-nov-2026, Éxito se captura con Scrapling, un navegador que no se presenta como automatizado y resuelve el desafío de Cloudflare que el sitio exige desde el 12-nov. No usa proxies ni rotación de identidades. Es un cambio frente a la política inicial de la Etapa 1, que no admitía superar bloqueos. La decisión es del grupo y la memoria del TFM la declara.
 
 ## Qué no incluye el repositorio
 

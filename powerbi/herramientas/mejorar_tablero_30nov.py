@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Mejoras del tablero (30-nov-2026), según docs/Propuesta_mejora_tablero_30nov.md, aplicadas sobre el PBIP.
+"""Mejoras del tablero (30-nov-2026), según la propuesta de mejora del 30-nov, aplicadas sobre el PBIP.
 
 Modelo: medidas nuevas para separar el precio vigente del mínimo del periodo, rotular la unidad de la brecha,
 contar empates, conciliar las ejecuciones, medir la cobertura de capturas programadas, mostrar el embudo del
