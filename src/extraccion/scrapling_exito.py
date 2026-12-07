@@ -1,10 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Éxito con Scrapling (AsyncStealthySession), motor de captura desde el 16-nov-2026.
+"""Éxito con Scrapling (AsyncStealthySession), motor de captura de este sitio.
 
-Desde el 12-nov-2026 Éxito responde al cliente HTTP del proyecto con un desafío de Cloudflare
-(`cf-mitigated: challenge`). El grupo decidió el 16-nov-2026 usar Scrapling, que abre las páginas con un
-Chromium modificado para no ser detectado como automatizado y, si aparece el desafío, lo resuelve
-(`solve_cloudflare=True`).
+Éxito responde al cliente HTTP del proyecto con un desafío de Cloudflare (`cf-mitigated: challenge`).
+Para mantener la captura se usa Scrapling, que abre las páginas con un Chromium modificado para no ser
+detectado como automatizado y, si aparece el desafío, lo resuelve (`solve_cloudflare=True`).
 
 `ClienteScrapling` tiene la misma interfaz que `ClienteSitio` (`get`, `permite`, `peticiones`), así que
 `ejecutar.py` lo usa sin cambiar la captura de fichas, el parseo, Bronze ni el registro de ejecuciones.
@@ -49,15 +48,18 @@ class _EventosScrapling(logging.Handler):
     """Guarda lo que Scrapling informa sobre Cloudflare durante una petición."""
 
     def __init__(self):
+        """Empieza sin mensajes, en nivel INFO."""
         super().__init__(logging.INFO)
         self.mensajes: list[str] = []
 
     def emit(self, rec: logging.LogRecord) -> None:
+        """Guarda solo los mensajes que hablan de Cloudflare o Turnstile."""
         texto = rec.getMessage()
         if "cloudflare" in texto.lower() or "turnstile" in texto.lower():
             self.mensajes.append(texto)
 
     def tomar(self) -> list[str]:
+        """Devuelve los mensajes acumulados y vacía la lista."""
         salida, self.mensajes = self.mensajes, []
         return salida
 
@@ -75,6 +77,7 @@ def resumen_desafio(mensajes: list[str]) -> str:
 
 
 def version_scrapling() -> str:
+    """Versión instalada de Scrapling, para la trazabilidad de cada ficha."""
     try:
         import scrapling
         return scrapling.__version__
@@ -98,6 +101,7 @@ class ClienteScrapling:
     def __init__(self, http: ClienteSitio, pausa: float = 3.0, headless: bool = True, timeout_s: float = 90,
                  sesion=None, reciclar_cada: int = 0, fabrica=None, reintentos_desafio: int = 2,
                  espera_desafio: float = 30):
+        """Configura el cliente. La sesión y la fábrica de sesiones se pueden inyectar en las pruebas."""
         self.http = http                 # robots.txt y la base del sitio
         self.base = http.base
         self.pausa = max(float(pausa), 3.0)
@@ -109,13 +113,13 @@ class ClienteScrapling:
         self._sesion = sesion            # inyectable en pruebas
         self._propia = sesion is None
         # Cerrar y abrir el navegador cada `reciclar_cada` peticiones libera la memoria que Chromium acumula.
-        # El 18-nov-2026 el contenedor (2 GiB) se quedó sin memoria a los 60 min y Azure lo terminó.
+        # Sin reciclaje, un contenedor de 2 GiB se queda sin memoria en una corrida larga.
         self.reciclar_cada = int(reciclar_cada or 0)
         self.reciclajes = 0
         self._desde_apertura = 0
         self._fabrica = fabrica or self._sesion_scrapling
         # Si Cloudflare deja la página en el desafío, se cierra el navegador, se espera y se reintenta con
-        # uno nuevo. El 29-nov-2026 un desafío sin resolver tras un reciclaje abortó tres intentos seguidos.
+        # uno nuevo. Un desafío puede quedar sin resolver justo después de un reciclaje.
         self.reintentos_desafio = int(reintentos_desafio or 0)
         self.espera_desafio = max(float(espera_desafio), 0.0)
         self.desafios_reintentados = 0
@@ -124,6 +128,7 @@ class ClienteScrapling:
         self._eventos = _EventosScrapling()
 
     def _sesion_scrapling(self):
+        """Sesión de Scrapling con resolución del desafío de Cloudflare, idioma y zona horaria de Colombia."""
         from scrapling.fetchers import AsyncStealthySession
         return AsyncStealthySession(
             headless=self.headless, solve_cloudflare=True, timeout=int(self.timeout_s * 1000),
@@ -131,6 +136,7 @@ class ClienteScrapling:
             wait_selector_state="attached")
 
     async def _abrir(self) -> None:
+        """Abre una sesión nueva del navegador."""
         self._sesion = self._fabrica()
         await self._sesion.__aenter__()
         self._desde_apertura = 0
@@ -146,12 +152,14 @@ class ClienteScrapling:
         log.info("Sesión de Scrapling reciclada (%d) tras %d peticiones", self.reciclajes, self.peticiones)
 
     async def __aenter__(self):
+        """Escucha los avisos de Scrapling y abre el navegador si no se inyectó una sesión."""
         logging.getLogger("scrapling").addHandler(self._eventos)
         if self._sesion is None:
             await self._abrir()
         return self
 
     async def __aexit__(self, *exc):
+        """Cierra el navegador propio y deja de escuchar los avisos."""
         try:
             if self._propia and self._sesion is not None:
                 await self._sesion.__aexit__(*exc)
@@ -159,9 +167,12 @@ class ClienteScrapling:
             logging.getLogger("scrapling").removeHandler(self._eventos)
 
     def permite(self, url: str) -> bool:
+        """Indica si robots.txt permite la URL (lo resuelve el cliente HTTP)."""
         return self.http.permite(url)
 
     async def get(self, url: str, espera: str | None = ESPERA_FICHA) -> Respuesta:
+        """GET con el navegador. Si la página queda en el desafío, reintenta con un navegador nuevo y, agotados los
+        intentos, detiene el sitio."""
         if url.startswith("/"):
             url = self.base + url
         if not self.permite(url):
@@ -184,6 +195,7 @@ class ClienteScrapling:
         return Respuesta(str(r.url or url), int(r.status), texto, contenido)
 
     async def _pedir(self, url: str, espera: str | None):
+        """Una petición con la pausa mínima y el reciclaje del navegador. Anota en `nota` lo ocurrido."""
         async with self._lock:
             falta = self.pausa - (time.monotonic() - self._ultima)
             if falta > 0:
@@ -205,6 +217,7 @@ class ClienteScrapling:
 
     @staticmethod
     def _es_desafio(r, html: str) -> bool:
+        """Indica si la respuesta es la página del desafío de Cloudflare."""
         from src.extraccion.asistido import DESAFIO, estado_pagina   # aquí: asistido importa ejecutar
         cf = (r.headers or {}).get("cf-mitigated")
         titulo = r.css("title::text").get() or ""
@@ -257,6 +270,7 @@ async def descubrir(cliente: ClienteScrapling, listados: list[str], parametro: s
 # --------------------------------------------------------------------------- uso directo
 
 def main(argv: list[str] | None = None) -> int:
+    """Punto de entrada por consola. Corre solo Éxito con Scrapling."""
     from src.extraccion.ejecutar import cargar_config, ejecutar, imprimir_resumen
     from src.extraccion.modelos import EstadoEjecucion
 

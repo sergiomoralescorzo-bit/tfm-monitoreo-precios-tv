@@ -6,6 +6,7 @@ from src.validacion import muestra_excel as mx
 
 
 def filas():
+    """Dos ofertas de ejemplo de la muestra, una de Alkosto y otra de Éxito."""
     base = {"fecha_key": "20261130", "sitio": "alkosto", "producto_key": "08806099025090", "marca": "SAMSUNG",
             "pulgadas": "55", "referencia": "QN55QN70H", "descripcion": "TV SAMSUNG 55", "precio_venta": "2699900",
             "precio_lista": "5339900", "fecha_captura_utc": "2026-11-30 11:06:05.245470",
@@ -14,6 +15,7 @@ def filas():
 
 
 def test_libro_con_hipervinculos_formulas_y_resumen(tmp_path):
+    """El libro trae sus cuatro hojas, el enlace a cada ficha, la hora de Colombia y las fórmulas del resumen."""
     ruta = mx.escribir(filas(), tmp_path / "m.xlsx")
     wb = load_workbook(ruta)
     assert wb.sheetnames == ["Revisión", "Resumen", "Categoría", "Instrucciones"]

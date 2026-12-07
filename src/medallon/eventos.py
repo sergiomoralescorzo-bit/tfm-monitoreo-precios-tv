@@ -45,14 +45,17 @@ COLUMNAS = ["fecha_key", "tipo_evento", "tipo_evento_texto", "orden_tipo", "prod
 
 
 def _fecha(c):
+    """Columna AAAAMMDD convertida a fecha."""
     return F.to_date(F.col(c).cast("string"), "yyyyMMdd")
 
 
 def _dia(c):
+    """Número de día de una columna AAAAMMDD, para restar fechas."""
     return F.datediff(_fecha(c), F.lit("2000-01-01").cast("date"))
 
 
 def _con_texto(df: DataFrame) -> DataFrame:
+    """Agrega el nombre legible del tipo de evento y su orden."""
     texto = F.create_map(*[x for t in TIPOS for x in (F.lit(t), F.lit(TEXTO[t]))])
     orden = F.create_map(*[x for i, t in enumerate(TIPOS) for x in (F.lit(t), F.lit(i + 1))])
     return (df.withColumn("tipo_evento_texto", texto[F.col("tipo_evento")])

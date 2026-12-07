@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 
 def _a_regex(patron: str) -> re.Pattern:
+    """Convierte un patrón de robots.txt (con * y $ final) en una expresión regular anclada al inicio."""
     fin = patron.endswith("$")
     if fin:
         patron = patron[:-1]
@@ -20,6 +21,7 @@ class ReglasRobots:
     """Reglas que aplican a un User-Agent. Gana la regla más larga; ante empate, Allow."""
 
     def __init__(self, texto: str, agente: str = "*"):
+        """Lee el robots.txt y se queda con los grupos del agente. Si no hay ninguno propio, usa los de User-agent: *."""
         self.reglas: list[tuple[bool, str, re.Pattern]] = []
         grupos: list[tuple[list[str], list[tuple[bool, str]]]] = []
         agentes: list[str] = []
@@ -55,6 +57,7 @@ class ReglasRobots:
                 self.reglas.append((permitir, patron, _a_regex(patron)))
 
     def permite(self, url: str) -> bool:
+        """Indica si la ruta y la consulta de la URL están permitidas. Sin reglas que coincidan, se permite."""
         partes = urlsplit(url)
         ruta = (partes.path or "/") + (f"?{partes.query}" if partes.query else "")
         mejor: tuple[int, bool] | None = None

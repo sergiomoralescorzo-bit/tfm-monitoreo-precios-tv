@@ -30,6 +30,7 @@ class Objetivo:
 
 
 def ahora() -> tuple[datetime, datetime]:
+    """Momento actual en UTC y en la hora de Colombia."""
     utc = datetime.now(ZoneInfo("UTC"))
     return utc, utc.astimezone(ZONA_COL)
 

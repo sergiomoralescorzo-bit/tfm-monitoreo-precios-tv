@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Reglas de la validación (Etapa 6) en Python puro, sin Spark, para probarlas con pytest.
+"""Reglas de la validación en Python puro, sin Spark, para probarlas con pytest.
 
 - `pares_perdidos`: productos que una sola cadena vende con un GTIN, pero que otra cadena vende con
   la misma clave marca|pulgadas|referencia y otro GTIN. Son emparejamientos que la regla no hizo y
@@ -60,7 +60,7 @@ def muestra_estratificada(filas: list[dict], por_estrato: int, semilla: int, est
     return salida
 
 
-# --------------------------------------------------------------------------- hipótesis 1 (memoria v8)
+# --------------------------------------------------------------------------- hipótesis 1
 # «Identificación correcta» y precisión del emparejamiento, medidas en censo y sin muestra manual.
 # Cada fila es una oferta de un día con stock: producto_key, cadena, marca, pulgadas, referencia y título
 # tal como los publicó la tienda. La búsqueda de candidatos no usa el GTIN: así encuentra también los
@@ -71,6 +71,7 @@ MIN_PREFIJO = 4           # como en IndiceReferencias: sufijo regional (HYLED432
 
 
 def _ref_norm(f: dict) -> str | None:
+    """Referencia normalizada de una oferta, con sus pulgadas y su marca."""
     from src.catalogo import atributos_tv
     pulg = f.get("pulgadas")
     pulg = int(pulg) if pulg not in (None, "") and pulg == pulg else None
@@ -78,6 +79,7 @@ def _ref_norm(f: dict) -> str | None:
 
 
 def _titulo_norm(texto) -> str:
+    """Título sin tildes, sin palabras genéricas (televisor, smart, 4K...) ni signos, para comparar productos."""
     import re
     from src.catalogo import atributos_tv
     t = atributos_tv.sin_tildes(atributos_tv.limpiar_descripcion(texto).lower())
@@ -141,6 +143,7 @@ def identificacion(ofertas: list[dict]) -> tuple[dict, list[dict]]:
     padre = {k: k for k in solos}
 
     def raiz(k):
+        """Raíz del grupo de un producto, con compresión de caminos."""
         while padre[k] != k:
             padre[k] = padre[padre[k]]
             k = padre[k]

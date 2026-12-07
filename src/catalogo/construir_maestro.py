@@ -26,6 +26,7 @@ SUBLINEAS_VIGENTES = ["LED", "LED - BASICO", "LED - QLED - QNED", "OLED", "LED -
 
 
 def construir(ruta_excel: Path) -> pd.DataFrame:
+    """Lee la hoja del maestro, deja solo los televisores y calcula atributos, claves y la marca de alcance."""
     df = pd.read_excel(ruta_excel, sheet_name=HOJA, dtype=str)
     df = df[(df["Descr Division"] == "Video") & (df["Descr Linea"] == "Tv")].reset_index(drop=True)
     desc = df["Desc Producto"].map(at.limpiar_descripcion)
@@ -69,6 +70,7 @@ def construir(ruta_excel: Path) -> pd.DataFrame:
 
 
 def resumen(m: pd.DataFrame) -> str:
+    """Texto de control con los conteos del maestro y los productos en alcance a los que les falta algún atributo."""
     alc = m[m["en_alcance"]]
     dup = alc["clave_referencia"].dropna()
     lineas = [
@@ -93,6 +95,7 @@ def resumen(m: pd.DataFrame) -> str:
 
 
 def main():
+    """Genera el maestro y su resumen en data/maestro."""
     ruta = Path(sys.argv[1]) if len(sys.argv) > 1 else EXCEL_POR_DEFECTO
     m = construir(ruta)
     SALIDA.mkdir(parents=True, exist_ok=True)

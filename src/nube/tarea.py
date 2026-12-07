@@ -35,11 +35,13 @@ log = logging.getLogger("tarea")
 
 
 def modo_del_dia() -> str:
+    """Descubrimiento completo los domingos y seguimiento el resto de la semana."""
     _, col = ahora()
     return "completo" if col.weekday() == 6 else "seguimiento"
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Punto de entrada del contenedor de captura."""
     config = cargar_config()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--modo", choices=["completo", "seguimiento"], help="por defecto, según el día")

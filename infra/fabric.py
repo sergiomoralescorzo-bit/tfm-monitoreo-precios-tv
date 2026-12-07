@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Montaje del tablero en Microsoft Fabric sobre la capa oro (alternativa A, sesión 19 de la bitácora).
+"""Montaje del tablero en Microsoft Fabric sobre la capa oro.
 
 Los datos se quedan en ADLS: el lakehouse solo tiene accesos directos (shortcuts) de esquema a
 oro/{dimensiones,hechos,kpis}, leídos con la identidad del área de trabajo. La captura, el medallón y
@@ -56,14 +56,18 @@ TIPOS_DELTA = {("kpi_brecha_precio", "precio_promedio"): "double"}
 
 
 class Fabric:
+    """Cliente mínimo de la API REST de Fabric con la sesión de la CLI de Azure (az login)."""
     def __init__(self):
+        """Prepara la credencial de la CLI de Azure y el cliente HTTP."""
         self.cred = AzureCliCredential()
         self.http = httpx.Client(timeout=120)
 
     def _cabeceras(self) -> dict:
+        """Cabecera de autorización con un token vigente."""
         return {"Authorization": f"Bearer {self.cred.get_token('https://api.fabric.microsoft.com/.default').token}"}
 
     def pedir(self, metodo: str, ruta: str, cuerpo: dict | None = None, ok=(200, 201, 202)) -> dict:
+        """Llama a la API. Si la operación es larga, espera a que termine y devuelve su resultado."""
         r = self.http.request(metodo, ruta if ruta.startswith("http") else API + ruta, json=cuerpo,
                               headers=self._cabeceras())
         if r.status_code == 202 and r.headers.get("Location"):        # operación larga
@@ -73,6 +77,7 @@ class Fabric:
         return r.json() if r.content else {}
 
     def _esperar(self, r) -> dict:
+        """Consulta el estado de una operación larga hasta que termina o falla."""
         ubicacion = r.headers["Location"]
         while True:
             time.sleep(int(r.headers.get("Retry-After", 5)))
@@ -85,6 +90,7 @@ class Fabric:
                 raise RuntimeError(f"Operación fallida: {r.text[:800]}")
 
     def todos(self, ruta: str) -> list[dict]:
+        """Todos los elementos de una lista paginada."""
         salida, url = [], API + ruta
         while url:
             d = self.pedir("GET", url)
@@ -94,6 +100,7 @@ class Fabric:
 
 
 def buscar_area(f: Fabric, area: str) -> dict:
+    """Área de trabajo por nombre o id."""
     for w in f.todos("/workspaces"):
         if area in (w["id"], w["displayName"]) or w["displayName"].rstrip(". ") == area.rstrip(". "):
             return f.pedir("GET", f"/workspaces/{w['id']}")
@@ -101,6 +108,7 @@ def buscar_area(f: Fabric, area: str) -> dict:
 
 
 def paso_identidad(f: Fabric, w: dict) -> dict:
+    """Crea la identidad del área de trabajo si no existe y la devuelve."""
     if not w.get("workspaceIdentity"):
         print("Creando la identidad del área de trabajo…")
         f.pedir("POST", f"/workspaces/{w['id']}/provisionIdentity")
@@ -111,6 +119,7 @@ def paso_identidad(f: Fabric, w: dict) -> dict:
 
 
 def az(*args: str) -> str:
+    """Ejecuta un comando de la CLI de Azure y devuelve su salida en texto."""
     r = subprocess.run(["az", *args, "-o", "tsv"], capture_output=True, text=True, shell=sys.platform == "win32")
     if r.returncode != 0:
         raise RuntimeError(f"az {' '.join(args[:3])}: {r.stderr.strip()[:500]}")
@@ -118,6 +127,7 @@ def az(*args: str) -> str:
 
 
 def paso_permiso(w: dict) -> None:
+    """Da a la identidad del área permiso de lectura sobre la cuenta del lago, si no lo tiene."""
     sp = w["workspaceIdentity"]["servicePrincipalId"]
     alcance = az("storage", "account", "show", "-n", CUENTA, "-g", GRUPO, "--query", "id")
     ya = az("role", "assignment", "list", "--assignee", sp, "--scope", alcance, "--role", "Storage Blob Data Reader",
@@ -131,6 +141,7 @@ def paso_permiso(w: dict) -> None:
 
 
 def paso_conexion(f: Fabric) -> str:
+    """Conexión a ADLS Gen2 con la identidad del área de trabajo. Devuelve su id."""
     for c in f.todos("/connections"):
         if c.get("displayName") == CONEXION:
             print(f"Conexión {CONEXION} ya existe: {c['id']}")
@@ -158,6 +169,7 @@ def paso_conexion(f: Fabric) -> str:
 
 
 def paso_lakehouse(f: Fabric, w: dict) -> str:
+    """Lakehouse donde viven los accesos directos a oro. Devuelve su id."""
     for i in f.todos(f"/workspaces/{w['id']}/lakehouses"):
         if i["displayName"] == LAKEHOUSE:
             print(f"Lakehouse {LAKEHOUSE} ya existe: {i['id']}")
@@ -170,6 +182,7 @@ def paso_lakehouse(f: Fabric, w: dict) -> str:
 
 
 def paso_atajos(f: Fabric, w: dict, lh: str, conexion: str) -> None:
+    """Un acceso directo de esquema por carpeta de oro (dimensiones, hechos y kpis)."""
     existentes = {s["name"] for s in f.todos(f"/workspaces/{w['id']}/items/{lh}/shortcuts")}
     for esquema in ESQUEMAS:
         if esquema in existentes:
@@ -191,6 +204,7 @@ def paso_atajos(f: Fabric, w: dict, lh: str, conexion: str) -> None:
 
 
 def paso_revisar(f: Fabric, w: dict, lh: str) -> None:
+    """Sincroniza el punto de conexión SQL del lakehouse y muestra las tablas que ve."""
     d = f.pedir("GET", f"/workspaces/{w['id']}/lakehouses/{lh}")
     sql = d.get("properties", {}).get("sqlEndpointProperties", {})
     print(f"Punto de conexión SQL: {sql.get('connectionString')} (estado {sql.get('provisioningStatus')})")
@@ -219,6 +233,7 @@ def _partes(carpeta: Path, cambiar=None) -> list[dict]:
 
 
 def _particion_directlake(tabla: str) -> str:
+    """Partición TMDL de una tabla en modo Direct Lake."""
     return (f"\tpartition {tabla} = entity\r\n\t\tmode: directLake\r\n\t\tsource\r\n"
             f"\t\t\tentityName: {tabla}\r\n\t\t\tschemaName: {ESQUEMA_DE[tabla]}\r\n"
             f"\t\t\texpressionSource: DatabaseQuery\r\n\r\n")
@@ -250,11 +265,13 @@ def tmdl_directlake(rel: str, contenido: bytes, servidor: str, id_sql: str) -> b
 
 
 def _buscar_item(f: Fabric, w: dict, tipo: str, nombre: str) -> str | None:
+    """Id del elemento del área con ese tipo y nombre, o None."""
     return next((i["id"] for i in f.todos(f"/workspaces/{w['id']}/items?type={tipo}")
                  if i["displayName"] == nombre), None)
 
 
 def _crear_o_actualizar(f: Fabric, w: dict, tipo: str, ruta: str, nombre: str, definicion: dict) -> str:
+    """Actualiza la definición del elemento si existe o lo crea. Devuelve su id."""
     existente = _buscar_item(f, w, tipo, nombre)
     if existente:
         f.pedir("POST", f"/workspaces/{w['id']}/{ruta}/{existente}/updateDefinition", {"definition": definicion})
@@ -267,6 +284,7 @@ def _crear_o_actualizar(f: Fabric, w: dict, tipo: str, ruta: str, nombre: str, d
 
 
 def paso_modelo(f: Fabric, w: dict, lh: str) -> str:
+    """Publica el modelo semántico del PBIP convertido a Direct Lake y actualiza sus tablas."""
     sql = f.pedir("GET", f"/workspaces/{w['id']}/lakehouses/{lh}")["properties"]["sqlEndpointProperties"]
     partes = _partes(PBIP / f"{NOMBRE}.SemanticModel",
                      lambda rel, c: tmdl_directlake(rel, c, sql["connectionString"], sql["id"])
@@ -281,16 +299,19 @@ def paso_modelo(f: Fabric, w: dict, lh: str) -> str:
 
 
 def paso_informe(f: Fabric, w: dict, modelo: str) -> str:
+    """Publica el informe del PBIP conectado al modelo publicado."""
     pbir = {"$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/2.0.0/schema.json",
             "version": "4.0", "datasetReference": {"byConnection": {"connectionString": f"semanticmodelid={modelo}"}}}
 
     def cambiar(rel, c):
+        """Cambia la referencia al modelo del archivo definition.pbir."""
         return json.dumps(pbir, indent=2).encode() if rel == "definition.pbir" else c
     partes = _partes(PBIP / f"{NOMBRE}.Report", cambiar)
     return _crear_o_actualizar(f, w, "Report", "reports", NOMBRE, {"parts": partes})
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Punto de entrada por consola: ejecuta los pasos pedidos en el área de trabajo."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--area", required=True, help="nombre o id del área de trabajo de Fabric")
     ap.add_argument("--pasos", default=",".join(PASOS))

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Precios atípicos (control de calidad, Etapa 6). Los usan plata (`motivos_atipico`) y la validación.
+"""Precios atípicos (control de calidad). Los usan plata (`motivos_atipico`) y la validación.
 
 Se evalúan sobre el precio diario (última captura del día por producto y sitio, igual que
 fact_precio_diario) y la marca se copia a todas las ofertas de ese producto, sitio y día:
@@ -34,6 +34,7 @@ DIAS_LISTA_PREVIA = 30
 
 
 def mediana(valores: list[float]) -> float:
+    """Mediana de una lista no vacía."""
     v = sorted(valores)
     n = len(v)
     return v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2

@@ -1,5 +1,5 @@
-# Imagen de captura (Etapa 3): Python 3.12 + Chromium de Playwright, para Azure Container Apps Job.
-# 0.5 (16-nov-2026): Scrapling (patchright) para Éxito, con el mismo Chromium de la imagen base.
+# Imagen de captura: Python 3.12 + Chromium de Playwright, para Azure Container Apps Job.
+# Incluye Scrapling (patchright) para Éxito, con el mismo Chromium de la imagen base.
 # Construir:  docker build -t tfm-captura:0.9 .
 # Probar:     docker run --rm --ipc=host tfm-captura:0.9 --sin-lago --sitios exito --modo seguimiento --limite 3
 FROM mcr.microsoft.com/playwright/python:v1.63.0-noble

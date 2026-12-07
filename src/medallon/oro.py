@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Oro: modelo estrella (Etapa 1, sección 9.4) y tablas de indicadores. Se reconstruye completo.
+"""Oro: modelo estrella y tablas de indicadores. Se reconstruye completo.
 
     dimensiones/dim_producto      producto_key (GTIN-14, o sitio:sku si no se emparejó) y atributos
     dimensiones/dim_tienda        tienda_key, sitio, cadena (Alkosto y Ktronix son la misma cadena)
@@ -15,7 +15,7 @@ dias_desde_anterior), que permiten comparar los mismos modelos entre dos fechas.
                                   (sin desempate) y tiendas y fichas de los dos extremos
     kpis/kpi_brecha_cadena        producto × día × cadena de los mismos productos: precio, tiendas, ficha y
                                   si es el mínimo (solo o empatado) o el máximo del día
-    kpis/kpi_calidad_captura      sitio × día (última corrida): completitud y emparejamiento (Etapa 1, sección 10)
+    kpis/kpi_calidad_captura      sitio × día (última corrida): completitud y emparejamiento
 """
 from delta.tables import DeltaTable
 from pyspark.sql import DataFrame, SparkSession, Window
@@ -38,14 +38,17 @@ DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "doming
 
 
 def fecha_key(col):
+    """Fecha como entero AAAAMMDD, la clave del calendario."""
     return F.date_format(col, "yyyyMMdd").cast("int")
 
 
 def dim_tienda(spark: SparkSession) -> DataFrame:
+    """Dimensión de tiendas con claves fijas."""
     return spark.createDataFrame(TIENDAS, "tienda_key int, sitio string, tienda string, cadena string")
 
 
 def dim_calendario(spark: SparkSession, desde, hasta) -> DataFrame:
+    """Un día por fila entre dos fechas, con mes, semana, día de la semana y la marca del último día."""
     df = spark.sql(f"SELECT explode(sequence(DATE'{desde}', DATE'{hasta}', INTERVAL 1 DAY)) AS fecha")
     dia_iso = (F.dayofweek("fecha") + 5) % 7 + 1          # 1 = lunes … 7 = domingo
     return df.select(
@@ -72,7 +75,8 @@ def agregar_anterior(fact: DataFrame) -> DataFrame:
 
 
 def fact_precio_diario(ofertas: DataFrame, tiendas: DataFrame) -> DataFrame:
-    # precio_medio_pago se queda en plata, pero no pasa a oro: ninguna tienda lo publica (decisión del 16-oct).
+    # precio_medio_pago se queda en plata, pero no pasa a oro: ninguna tienda lo publica.
+    """Precio diario por producto y tienda: la última captura comparable del día, con su descuento y su evidencia."""
     ventana = Window.partitionBy("producto_key", "sitio", "fecha_col") \
                     .orderBy(F.col("fecha_captura_utc").desc(), F.col("precio_venta").asc())
     ultima = ofertas.filter("comparable").withColumn("_n", F.row_number().over(ventana)).filter("_n = 1")
@@ -86,6 +90,7 @@ def fact_precio_diario(ofertas: DataFrame, tiendas: DataFrame) -> DataFrame:
 
 
 def fact_ejecucion(ejecuciones: DataFrame, tiendas: DataFrame) -> DataFrame:
+    """Ejecuciones de captura con la clave de fecha y de tienda."""
     return (ejecuciones.join(F.broadcast(tiendas.select("sitio", "tienda_key")), "sitio")
             .select(fecha_key(F.col("fecha_col")).alias("fecha_key"), "tienda_key", "id_ejecucion", "modo",
                     "inicio", "fin", "duracion_s", "descubiertos", "consultados", "ok", "sin_stock",
@@ -95,8 +100,8 @@ def fact_ejecucion(ejecuciones: DataFrame, tiendas: DataFrame) -> DataFrame:
 def kpi_brecha_cadena(fact: DataFrame, tiendas: DataFrame) -> DataFrame:
     """Por producto, día y cadena: el menor precio de sus sitios, las tiendas que lo dan y una ficha.
     Solo productos con GTIN vendidos por al menos dos cadenas ese día y con stock. Los precios marcados
-    como atípicos (motivos_atipico) no entran: un precio de lista publicado como venta inflaba la brecha
-    media del día (19-nov: 6,8 % con dos Caixun de Olímpica y 3,1 % sin ellos). Los empates en el mínimo
+    como atípicos (motivos_atipico) no entran: un precio de lista publicado como venta puede duplicar la
+    brecha media del día. Los empates en el mínimo
     quedan como empates (`es_minimo` en varias cadenas), sin desempate por nombre."""
     if "url" not in fact.columns:
         fact = fact.withColumn("url", F.lit(None).cast("string"))
@@ -153,7 +158,7 @@ def kpi_brecha_precio(fact: DataFrame, tiendas: DataFrame, por_cadena: DataFrame
 
 
 def kpi_calidad_captura(ofertas: DataFrame, catalogo: DataFrame, tiendas: DataFrame) -> DataFrame:
-    """Por sitio y día, sobre la última corrida del día (como el informe de la Etapa 2).
+    """Por sitio y día, sobre la última corrida del día (como el informe de captura).
     Emparejada = oferta en alcance con stock cuyo producto está en el maestro o en ≥2 cadenas ese día."""
     ultima = ofertas.groupBy("sitio", "fecha_col").agg(F.max("id_ejecucion").alias("id_ejecucion"))
     o = ofertas.drop("cadena").join(ultima, ["sitio", "fecha_col", "id_ejecucion"]) \
@@ -185,6 +190,7 @@ def kpi_calidad_captura(ofertas: DataFrame, catalogo: DataFrame, tiendas: DataFr
 
 
 def construir(spark: SparkSession, rutas: Rutas, sitios: list[str] = SITIOS) -> dict[str, int]:
+    """Construye la capa oro completa desde plata: dimensiones, hechos, eventos e indicadores."""
     ofertas = spark.read.format("delta").load(rutas.plata("precios/ofertas")).cache()
     catalogo = spark.read.format("delta").load(rutas.plata("catalogo/productos"))
     tiendas = dim_tienda(spark)

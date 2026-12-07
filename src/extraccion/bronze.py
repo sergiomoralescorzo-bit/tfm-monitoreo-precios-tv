@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Capa Bronze local: guarda cada respuesta cruda comprimida (RF-03).
 
-Estructura (la misma que tendrá el contenedor de ADLS Gen2 en la Etapa 3):
+Estructura (la misma del contenedor del lago en ADLS Gen2):
     bronze/{sitio}/fecha={AAAA-MM-DD}/{id_ejecucion}/{nnnnn}_{clave}.{ext}.gz
 """
 import gzip
@@ -10,7 +10,9 @@ from pathlib import Path
 
 
 class AlmacenBronze:
+    """Carpeta de una corrida de un sitio en la capa bronce. Numera los archivos en el orden en que se guardan."""
     def __init__(self, raiz: Path, sitio: str, fecha: str, id_ejecucion: str):
+        """Prepara la ruta bronze/{sitio}/fecha=.../{id_ejecucion} bajo la raíz de datos."""
         self.raiz = Path(raiz)
         self.relativa = Path("bronze") / sitio / f"fecha={fecha}" / id_ejecucion
         self.carpeta = self.raiz / self.relativa
@@ -29,5 +31,6 @@ class AlmacenBronze:
 
 
 def leer(raiz: Path, ruta_relativa: str) -> str:
+    """Lee como texto una respuesta guardada en bronce."""
     with gzip.open(Path(raiz) / ruta_relativa, "rt", encoding="utf-8") as f:
         return f.read()

@@ -38,7 +38,7 @@ Spark corre en modo local dentro del contenedor del medallón (PySpark 3.4 y Del
 | `src/servicios/` | Datos del día y plantillas del resumen diario | 5 |
 | `src/nube/` e `infra/` | Tareas de los contenedores, sincronización con el lago, reproceso, vistas SQL, despliegue en Azure y montaje en Fabric | 3 y 5 |
 | `synapse/` | Canalizaciones, disparador, scripts SQL y vigilancia | 3 |
-| `powerbi/` | Proyecto PBIP del tablero y scripts que aplican cada ajuste sobre su definición | 5 |
+| `powerbi/` | Proyecto PBIP del tablero (modelo en TMDL e informe en PBIR). Se edita en Power BI Desktop, se revisa con `herramientas/validar_pbir.py` y se publica en Fabric con `infra/fabric.py` | 5 |
 | `src/validacion/` | Programa de validación con las métricas de la memoria (cobertura, completitud, emparejamiento, identificación correcta, tiempo y demás) | 6 |
 | `tests/` | Pruebas rápidas con respuestas reales guardadas y reducidas, sin conexión a internet | 2 a 6 |
 | `tests_spark/` | Pruebas de las capas plata y oro en un contenedor con la misma versión de Spark de producción | 3 y 4 |

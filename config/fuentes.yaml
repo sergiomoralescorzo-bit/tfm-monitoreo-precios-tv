@@ -85,15 +85,15 @@ fuentes:
       max_paginas: 60
     # La ficha llega renderizada desde el servidor (__NEXT_DATA__): basta httpx, sin navegador.
     ficha: "{url}"
-    # Desde el 12-nov-2026 Cloudflare bloquea httpx y Playwright. Decisión del grupo (16-nov-2026):
-    # listado, sitemap y fichas por Scrapling (src/extraccion/scrapling_exito.py). Quitar para volver a httpx.
+    # Cloudflare bloquea httpx y Playwright en Éxito, así que el listado, el sitemap y las fichas van por Scrapling
+    # (src/extraccion/scrapling_exito.py). Quitar para volver a httpx.
     motor: scrapling
     # Con Scrapling, Éxito tarda unos 13 s por ficha. El job tiene 2 h y cada sitio se sube al terminar: Éxito se
     # detiene a los 110 min (queda PARCIAL; deja ~10 min para subirlo) y cada día empieza en una ficha distinta (ejecutar.rotar).
     presupuesto_minutos: 110
-    # Cierra y abre el navegador cada 50 páginas para liberar memoria (el 18-nov el job de 2 GiB se cortó a los 60 min).
+    # Cierra y abre el navegador cada 50 páginas para que Chromium no agote la memoria del contenedor.
     reciclar_cada: 50
-    # Si una página queda en el desafío de Cloudflare: pausa, navegador nuevo y otro intento (29-nov-2026).
+    # Si una página queda en el desafío de Cloudflare: pausa, navegador nuevo y otro intento.
     reintentos_desafio: 2
     espera_desafio_segundos: 30
     vendedor_propio: "1"                       # sellerName "exito"
@@ -101,4 +101,4 @@ fuentes:
 # Descartadas
 descartadas:
   falabella:
-    motivo: "No publica EAN ni referencia del fabricante (gtin13 = null); decisión del equipo 13-oct-2026."
+    motivo: "No publica EAN ni referencia del fabricante (gtin13 = null), así que no se puede emparejar."

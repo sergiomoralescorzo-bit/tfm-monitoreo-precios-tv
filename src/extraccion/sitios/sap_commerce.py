@@ -12,6 +12,7 @@ _EAN_URL = re.compile(r"/p/(\d{8,14})$")
 
 
 def objetivos_desde_urls(urls: list[str]) -> list[Objetivo]:
+    """Fichas del sitemap con el código del producto al final de la URL (/p/<código>)."""
     salida = []
     for u in urls:
         m = _EAN_URL.search(u)
@@ -21,6 +22,7 @@ def objetivos_desde_urls(urls: list[str]) -> list[Objetivo]:
 
 
 def _meta(nodo, prop: str) -> str | None:
+    """Valor de un microdato dentro de un nodo: content, href o el texto visible."""
     if nodo is None:
         return None
     t = nodo.find(attrs={"itemprop": prop})
@@ -32,7 +34,7 @@ def _meta(nodo, prop: str) -> str | None:
 def _codigo_producto(s, html: str, url: str, titulo_tag) -> str | None:
     """Código del producto de la ficha (EAN-13 en estos sitios).
 
-    Desde noviembre de 2026 algunas fichas incluyen un producto relacionado oculto (por ejemplo, un
+    Algunas fichas incluyen un producto relacionado oculto (por ejemplo, un
     parlante) con sus propios microdatos `itemprop="sku"`, mientras el producto principal ya no publica
     el suyo. Tomar el primer `sku` de la página asignaba el código del relacionado a decenas de
     televisores. Orden de preferencia: el código de la URL `/p/<código>` si coincide con el objeto de
@@ -69,6 +71,8 @@ def _precio_anterior(html: str, sku: str | None) -> int | None:
 
 
 def parsear_ficha(html: str, url: str, ctx: Contexto, ruta_bronze: str | None) -> RegistroCaptura:
+    """Registro de una ficha de Alkosto o Ktronix. Sin microdatos de oferta la da por no encontrada (producto
+    retirado)."""
     s = BeautifulSoup(html, "lxml")
     producto = s.find(attrs={"itemtype": re.compile(r"schema.org/Product$")})
     oferta = s.find(attrs={"itemprop": "offers"})

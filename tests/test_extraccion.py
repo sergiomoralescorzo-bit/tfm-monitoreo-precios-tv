@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Pruebas de la Etapa 2 con respuestas reales guardadas el 13-oct-2026 (tests/fixtures).
+"""Extracción con respuestas reales de los sitios, reducidas a lo que leen los extractores (tests/fixtures).
 
 No dependen de la web en vivo: si un sitio cambia su estructura, se guarda una respuesta
 nueva y estas pruebas muestran qué campo dejó de extraerse.
@@ -23,11 +23,13 @@ FIX = Path(__file__).parent / "fixtures"
 
 
 def leer(nombre: str) -> str:
+    """Fixture comprimido como texto."""
     with gzip.open(FIX / nombre, "rt", encoding="utf-8") as f:
         return f.read()
 
 
 def ctx(sitio: str, vendedor: str, metodo: str = "http_html") -> Contexto:
+    """Contexto de prueba para un sitio."""
     return Contexto("prueba", sitio, sitio, metodo, vendedor)
 
 
@@ -58,6 +60,7 @@ Allow: /*
 
 
 def test_robots_exito():
+    """robots.txt de Éxito: permite la categoría, la paginación y las fichas, y prohíbe búsquedas y facetas."""
     r = ReglasRobots(ROBOTS_EXITO, "TFM-MonitoreoPrecios/0.2")
     assert r.permite("https://www.exito.com/tecnologia/televisores")
     assert r.permite("https://www.exito.com/tecnologia/televisores?page=3")
@@ -68,6 +71,7 @@ def test_robots_exito():
 
 
 def test_robots_olimpica_combina_grupos_y_prohibe_ampersand():
+    """robots.txt de Olímpica: combina sus dos grupos de User-agent: * y prohíbe las consultas con &."""
     r = ReglasRobots(ROBOTS_OLIMPICA, "TFM-MonitoreoPrecios/0.2")
     assert r.permite("https://www.olimpica.com/api/catalog_system/pub/products/search/tv-x/p")
     assert r.permite("https://www.olimpica.com/api/catalog_system/pub/products/search?fq=alternateIds_Ean:123")
@@ -76,6 +80,7 @@ def test_robots_olimpica_combina_grupos_y_prohibe_ampersand():
 
 
 def test_robots_alkosto_comodin_inicial_y_fin_de_ruta():
+    """robots.txt con comodín al inicio y con $ al final de la ruta."""
     r = ReglasRobots("User-agent: *\nAllow: /\nDisallow: *?q=\nDisallow: /cart$\nDisallow: /search/\n", "x")
     assert r.permite("https://www.alkosto.com/p/7705946479714")
     assert r.permite("https://www.alkosto.com/cart/items")
@@ -91,15 +96,18 @@ def test_robots_alkosto_comodin_inicial_y_fin_de_ruta():
     ("1.19999E+7", 11999900), ("3.99999E+7", 39999900), ("", None), (None, None),
 ])
 def test_a_entero(entrada, esperado):
+    """Precios en texto, con puntos, comas o notación científica, convertidos a entero."""
     assert a_entero(entrada) == esperado
 
 
 def test_sitemap_locs():
+    """URL de un sitemap, sin espacios y con &amp; resuelto."""
     xml = "<urlset><url><loc>https://a.com/tv-x/p/123</loc></url><url><loc> https://a.com/b?x=1&amp;y=2 </loc></url></urlset>"
     assert locs(xml) == ["https://a.com/tv-x/p/123", "https://a.com/b?x=1&y=2"]
 
 
 def test_objetivos_desde_urls():
+    """Clave de cada ficha según la plataforma: el código en SAP Commerce y el slug en VTEX."""
     sap = sap_commerce.objetivos_desde_urls(["https://www.alkosto.com/tv-kalley-55/p/7705946479714", "https://x.com/otro"])
     assert [(o.clave, o.url) for o in sap] == [("7705946479714", "https://www.alkosto.com/tv-kalley-55/p/7705946479714")]
     vt = vtex.objetivos_desde_urls(["https://www.olimpica.com/televisor-caixun-43-c43vafw/p"])
@@ -109,6 +117,7 @@ def test_objetivos_desde_urls():
 # --------------------------------------------------------------------------- Alkosto / Ktronix
 
 def test_alkosto_ficha_con_stock():
+    """Ficha de Alkosto con existencias: código, precios, marca, pulgadas, referencia y vendedor."""
     r = sap_commerce.parsear_ficha(leer("alkosto_ficha_ok.html.gz"), "https://www.alkosto.com/x/p/7705946479714",
                                    ctx("alkosto", "Alkosto"), "bronze/x.gz")
     assert r.estado_extraccion == EstadoExtraccion.OK
@@ -120,19 +129,21 @@ def test_alkosto_ficha_con_stock():
 
 
 def test_alkosto_precio_desde_10_millones():
-    """Los microdatos dicen 3.99999E+7; antes se leía 3.999.997. Debe salir el precio exacto de la ficha."""
+    """Los microdatos dicen 3.99999E+7, que leído a la ligera da 3.999.997. Debe salir el precio exacto de la ficha."""
     r = sap_commerce.parsear_ficha(leer("alkosto_ficha_precio_alto.html.gz"),
                                    "https://www.alkosto.com/x/p/6921732899530", ctx("alkosto", "Alkosto"), None)
     assert r.precio_venta == 39999900 and r.precio_lista == 79999900
 
 
 def test_alkosto_ficha_sin_stock():
+    """Ficha de Alkosto sin existencias: estado SIN_STOCK con su precio."""
     r = sap_commerce.parsear_ficha(leer("alkosto_ficha_sin_stock.html.gz"), "u", ctx("alkosto", "Alkosto"), None)
     assert r.estado_extraccion == EstadoExtraccion.SIN_STOCK
     assert r.disponible is False and r.precio_venta == 5599900 and r.pulgadas == 75
 
 
 def test_alkosto_pagina_sin_producto():
+    """Una página sin microdatos de producto se registra como no encontrada."""
     r = sap_commerce.parsear_ficha("<html><h1>Página no encontrada</h1></html>", "u", ctx("alkosto", "Alkosto"), None)
     assert r.estado_extraccion == EstadoExtraccion.NO_ENCONTRADO
 
@@ -140,6 +151,7 @@ def test_alkosto_pagina_sin_producto():
 # --------------------------------------------------------------------------- Jumbo / Olímpica
 
 def test_jumbo_producto_propio():
+    """Producto de Jumbo vendido por la cadena: EAN, precios, existencias y referencia."""
     [r] = vtex.parsear_producto(leer("jumbo_producto.json.gz"), "u", ctx("jumbo", "1", "http_json"), None)
     assert r.estado_extraccion == EstadoExtraccion.OK
     assert r.ean_publicado == "8806097027584" and r.vendedor == "Cencosud - Colombia" and r.es_vendedor_propio
@@ -149,6 +161,7 @@ def test_jumbo_producto_propio():
 
 
 def test_jumbo_dos_items_separa_marketplace_y_propio():
+    """Un producto con dos ítems da un registro por vendedor y el externo queda fuera del alcance."""
     regs = vtex.parsear_producto(leer("jumbo_producto_dos_items.json.gz"), "u", ctx("jumbo", "1", "http_json"), None)
     assert len(regs) == 2
     externo, propio = sorted(regs, key=lambda r: r.es_vendedor_propio)
@@ -158,6 +171,7 @@ def test_jumbo_dos_items_separa_marketplace_y_propio():
 
 
 def test_olimpica_propio_y_marketplace():
+    """Olímpica: oferta propia en alcance y oferta de marketplace con la referencia de la especificación Modelo."""
     [p] = vtex.parsear_producto(leer("olimpica_propio.json.gz"), "u", ctx("olimpica", "1", "http_json"), None)
     assert p.vendedor == "Olimpica" and p.es_vendedor_propio and p.marca == "CAIXUN" and p.pulgadas == 43
     assert clasificacion.clasificar(p).en_alcance
@@ -168,6 +182,7 @@ def test_olimpica_propio_y_marketplace():
 
 
 def test_vtex_respuesta_vacia():
+    """Una respuesta vacía de la API se registra como no encontrada."""
     [r] = vtex.parsear_producto("[]", "u", ctx("jumbo", "1", "http_json"), None)
     assert r.estado_extraccion == EstadoExtraccion.NO_ENCONTRADO
 
@@ -175,12 +190,14 @@ def test_vtex_respuesta_vacia():
 # --------------------------------------------------------------------------- Éxito
 
 def test_exito_enlaces_de_listado():
+    """Enlaces únicos a fichas en una página del listado de Éxito."""
     urls = exito.enlaces_de_listado(leer("exito_listado.html.gz"), "https://www.exito.com")
     assert len(urls) >= 10 and len(urls) == len(set(urls))
     assert all(u.startswith("https://www.exito.com/") and u.endswith("/p") for u in urls)
 
 
 def test_exito_ficha_propia():
+    """Ficha de Éxito vendida por la cadena: EAN, SKU, precios de su oferta y atributos."""
     r = exito.parsear_ficha(leer("exito_ficha_propia.html.gz"), "https://www.exito.com/x/p", ctx("exito", "1"), None)
     assert r.estado_extraccion == EstadoExtraccion.OK
     assert r.ean_publicado == "6942351438313"     # skuData.AlternateIds.Ean (gtin13 trae el SKU interno)
@@ -191,12 +208,14 @@ def test_exito_ficha_propia():
 
 
 def test_exito_ficha_marketplace():
+    """Ficha de Éxito sin oferta propia: queda como vendedor externo."""
     r = exito.parsear_ficha(leer("exito_ficha_marketplace.html.gz"), "u", ctx("exito", "1"), None)
     assert not r.es_vendedor_propio and r.ean_publicado == "8806095967806"
     assert clasificacion.clasificar(r).motivo_exclusion == "VENDEDOR_EXTERNO"
 
 
 def test_exito_sin_next_data():
+    """Una página sin __NEXT_DATA__ es un error de parseo."""
     r = exito.parsear_ficha("<html></html>", "u", ctx("exito", "1"), None)
     assert r.estado_extraccion == EstadoExtraccion.ERROR_PARSEO
 
@@ -213,6 +232,7 @@ def test_exito_sin_next_data():
     ("Televisor Sony 32 pulgadas LCD HD", "TECNOLOGIA_DESCONTINUADA"),
 ])
 def test_clasificacion_por_titulo(titulo, motivo):
+    """Motivo de exclusión según el título: combos, accesorios, no nuevos y tecnologías descontinuadas."""
     r = sap_commerce.parsear_ficha(leer("alkosto_ficha_ok.html.gz"), "u", ctx("alkosto", "Alkosto"), None)
     r.titulo = titulo
     assert clasificacion.clasificar(r).motivo_exclusion == motivo
@@ -221,7 +241,9 @@ def test_clasificacion_por_titulo(titulo, motivo):
 # --------------------------------------------------------------------------- cliente HTTP (sin red)
 
 def _cliente(manejador, robots: str = "User-agent: *\nDisallow: /search/\n") -> ClienteSitio:
+    """Cliente HTTP de prueba con un transporte simulado que responde robots.txt y delega el resto."""
     def despachar(req: httpx.Request) -> httpx.Response:
+        """Responde robots.txt y pasa las demás peticiones al manejador."""
         if req.url.path == "/robots.txt":
             return httpx.Response(200, text=robots)
         return manejador(req)
@@ -230,13 +252,16 @@ def _cliente(manejador, robots: str = "User-agent: *\nDisallow: /search/\n") -> 
 
 
 def test_cliente_no_sigue_redireccion_a_ruta_prohibida():
+    """El cliente no sigue una redirección hacia una ruta que robots.txt prohíbe."""
     pedidas = []
 
     def manejador(req):
+        """Redirige siempre a una búsqueda."""
         pedidas.append(req.url.path)
         return httpx.Response(302, headers={"location": "/search/?text=123"})
 
     async def correr():
+        """Pide la ficha y espera el rechazo por robots.txt."""
         async with _cliente(manejador) as c:
             await c.cargar_robots()
             with pytest.raises(ProhibidoPorRobots):
@@ -248,9 +273,11 @@ def test_cliente_no_sigue_redireccion_a_ruta_prohibida():
 
 
 def test_cliente_reintenta_5xx_y_se_detiene_ante_bloqueo():
+    """Un 500 se reintenta y varios 403 seguidos detienen el sitio."""
     respuestas = iter([500, 200])
 
     async def correr():
+        """Primero un 500 seguido de un 200, después solo 403."""
         async with _cliente(lambda req: httpx.Response(next(respuestas), text="ok")) as c:
             await c.cargar_robots()
             assert (await c.get("/p/1")).estado == 200
@@ -262,14 +289,16 @@ def test_cliente_reintenta_5xx_y_se_detiene_ante_bloqueo():
 
 
 def test_cliente_se_detiene_con_el_primer_desafio_de_cloudflare():
-    # 12-nov-2026: Éxito responde 403 con cf-mitigated: challenge. Un solo intento, sin reintentos.
+    """Un desafío de Cloudflare detiene el sitio con la primera respuesta, sin reintentos."""
     pedidas = []
 
     def manejador(req):
+        """Responde siempre con el desafío."""
         pedidas.append(req.url.path)
         return httpx.Response(403, headers={"cf-mitigated": "challenge"}, text="<html>Just a moment</html>")
 
     async def correr():
+        """Pide una ficha y espera DesafioVerificacion."""
         async with _cliente(manejador) as c:
             await c.cargar_robots()
             with pytest.raises(DesafioVerificacion):
@@ -279,6 +308,7 @@ def test_cliente_se_detiene_con_el_primer_desafio_de_cloudflare():
 
 
 def test_mensaje_de_bloqueo_sin_observacion():
+    """Mensaje de la ejecución con y sin datos del día cuando el sitio se detiene."""
     from src.extraccion.ejecutar import SIN_OBSERVACION, mensaje_bloqueo
     assert mensaje_bloqueo(DesafioVerificacion("x"), 0).startswith(f"{SIN_OBSERVACION} (desafío de verificación)")
     assert mensaje_bloqueo(SitioBloqueado("x"), 10).startswith("Sitio detenido por bloqueo")
@@ -290,6 +320,7 @@ from src.catalogo.emparejamiento import IndiceReferencias, clave_de, emparejar  
 
 
 def _indice() -> IndiceReferencias:
+    """Índice de referencias de ejemplo con Hyundai y LG."""
     i = IndiceReferencias()
     i.agregar(clave_de("HYUNDAI", 43, "HYLED4326QG"), "07707138077883")
     i.agregar(clave_de("LG", 65, "65UT7300PSA"), "08806091111111")
@@ -298,22 +329,26 @@ def _indice() -> IndiceReferencias:
 
 
 def test_emparejar_por_ean_valido():
+    """Un EAN válido empareja directamente."""
     assert emparejar("7707138077883", None, None, None, _indice()) == ("07707138077883", "EAN")
 
 
 def test_emparejar_por_referencia_y_sufijo_regional():
+    """Sin EAN válido, empareja por referencia aunque tenga un sufijo regional."""
     i = _indice()
     assert emparejar(None, "HYUNDAI", 43, "HYLED4326", i) == ("07707138077883", "REFERENCIA")
     assert emparejar("123", "LG", 65, "UT7300PSA", i) == ("08806091111111", "REFERENCIA")  # EAN inválido
 
 
 def test_emparejar_exige_mismas_pulgadas():
+    """La misma serie en otro tamaño no empareja."""
     assert emparejar(None, "LG", 50, "50UT7300PSA", _indice()) == (None, "SIN_EMPAREJAR")
 
 
 # --------------------------------------------------------------------------- informe
 
 def test_informe_cuenta_coincidencias_entre_cadenas():
+    """El informe de captura cuenta los productos que venden dos o más cadenas."""
     import pandas as pd
     from src.extraccion.informe import construir
 
@@ -337,6 +372,7 @@ def test_informe_cuenta_coincidencias_entre_cadenas():
 
 
 def test_servicio_de_instalacion_no_es_televisor():
+    """Un servicio de instalación no es un televisor."""
     assert clasificacion.es_accesorio("Instalación Tv hasta 55 Pulgadas")
     assert not clasificacion.es_accesorio("Televisor TCL 75 Inch 4K LED Google TV")
 
@@ -344,6 +380,7 @@ def test_servicio_de_instalacion_no_es_televisor():
 # --------------------------------------------------------------------------- modo asistido de Éxito (sin navegador)
 
 def test_asistido_reconoce_ficha_y_desafio():
+    """El modo asistido distingue una ficha, un desafío de Cloudflare y otra página."""
     from src.extraccion import asistido
     assert asistido.estado_pagina(leer("exito_ficha_propia.html.gz"), "Televisor") == asistido.FICHA
     desafio = '<html><head><title>Just a moment...</title></head><body><div id="cf-chl-widget"></div></body></html>'
@@ -353,6 +390,7 @@ def test_asistido_reconoce_ficha_y_desafio():
 
 
 def test_asistido_ubicacion_e_identificacion():
+    """Ubicación con que el sitio calculó el precio e identificación del proyecto en el User-Agent."""
     from src.extraccion import asistido
     assert asistido.contexto_ubicacion('{"regionId":"v2.ABC","postalCode":null}') == "regionId=v2.ABC"
     assert asistido.contexto_ubicacion("<html></html>").startswith("sin región")
@@ -360,13 +398,14 @@ def test_asistido_ubicacion_e_identificacion():
 
 
 def test_la_corrida_programada_no_usa_el_modo_asistido():
+    """La corrida diaria no importa el modo asistido."""
     raiz = Path(__file__).resolve().parents[1] / "src"
     for modulo in ("nube/tarea.py", "extraccion/ejecutar.py"):
         assert "asistido" not in (raiz / modulo).read_text(encoding="utf-8")
 
 
 def test_alkosto_no_toma_el_sku_de_un_producto_relacionado():
-    """Desde noviembre de 2026 la ficha trae un producto relacionado oculto con su propio `itemprop="sku"`
+    """La ficha puede traer un producto relacionado oculto con su propio `itemprop="sku"`
     y el televisor no publica el suyo: el código debe salir de la URL o del objeto de analítica."""
     html = """<html><body>
     <div itemscope itemtype="https://schema.org/Product">

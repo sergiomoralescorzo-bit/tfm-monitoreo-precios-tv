@@ -1,7 +1,7 @@
 {
   "name": "pl_medallon_diario",
   "properties": {
-    "description": "Transformación diaria de bronce, plata y oro (antes pl_medallon_semanal, renombrada el 6-nov-2026 porque corre a diario desde el 19-oct). Inicia el Container Apps Job caj-tfm-medallon (Spark 3.4 local con src/medallon: bronce/conformidad, plata y oro) y espera a que termine.",
+    "description": "Transformación diaria de bronce, plata y oro. Inicia el Container Apps Job caj-tfm-medallon (Spark 3.4 local con src/medallon: bronce/conformidad, plata y oro) y espera a que termine.",
     "variables": {
       "ejecucion": {
         "type": "String"

@@ -24,7 +24,7 @@ MARCAS = {
     "CAIXUN": ["caixun"],
     "XIAOMI": ["xiaomi"],
     "OLIMPO": ["olimpo"],
-    # 21-nov-2026: marcas propias o de distribuidor que venden las cadenas y no están en el maestro.
+    # Marcas propias o de distribuidor que venden las cadenas y no están en el maestro.
     "FINLANDEK": ["finlandek"],
     "COMPAQ": ["compaq"],
 }
@@ -42,17 +42,21 @@ _SUFIJO_CARACTERISTICAS = re.compile(r"(3D)?(\dK)?(UHD|FHD|HD)?(IN|INT)?(T2)?$")
 
 
 def sin_tildes(texto: str) -> str:
+    """Quita tildes y diéresis para comparar textos sin importar la acentuación."""
     texto = unicodedata.normalize("NFKD", texto)
     return "".join(c for c in texto if not unicodedata.combining(c))
 
 
 def limpiar_descripcion(texto) -> str:
+    """Texto en una sola línea, sin espacios repetidos ni comillas sueltas. Los vacíos de pandas quedan como cadena
+    vacía."""
     if texto is None or (isinstance(texto, float) and texto != texto):
         return ""
     return re.sub(r"\s+", " ", str(texto)).strip().strip('"').strip()
 
 
 def marca(texto: str, marca_maestro: str | None = None) -> str | None:
+    """Marca normalizada. Se prefiere la marca del maestro y, si no la hay, se busca un alias en el texto."""
     if isinstance(marca_maestro, str):
         m = marca_maestro.upper().strip()
         for nombre in MARCAS:
@@ -67,6 +71,7 @@ def marca(texto: str, marca_maestro: str | None = None) -> str | None:
 
 
 def pulgadas(texto: str) -> int | None:
+    """Pulgadas escritas en el texto (55", 55 pulgadas, Tv40). Solo acepta valores entre 15 y 120."""
     t = limpiar_descripcion(texto)
     for patron in (
         r"(\d{2,3})(?:[.,]\d)?\s*(?:\\|\"|”|''|pulgadas|pulg\b|inch(?:es)?\b|in\b)",   # 55\  55"  55 Pulgadas
@@ -92,6 +97,7 @@ def pulgadas_desde_referencia(ref: str | None) -> int | None:
 
 
 def _es_caracteristica(tok: str) -> bool:
+    """Indica si el token describe una característica (4K, 120Hz, Smart) y no una referencia."""
     return bool(_NO_REFERENCIA.fullmatch(re.sub(r"[^A-Za-z0-9.,]", "", tok)))
 
 
@@ -142,6 +148,7 @@ def referencia_normalizada(ref: str | None, pulg: int | None = None, marca_: str
 
 
 def tecnologia(texto: str) -> str | None:
+    """Tecnología del panel según el texto. Se revisa de la más específica a la más general."""
     t = sin_tildes(limpiar_descripcion(texto).lower())
     for patron, valor in (
         (r"oled", "OLED"), (r"qned", "QNED"), (r"mini\s*-?\s*le?d|miniled", "Mini LED"),
@@ -154,6 +161,7 @@ def tecnologia(texto: str) -> str | None:
 
 
 def resolucion(texto: str) -> str | None:
+    """Resolución según el texto: 8K, 4K, FHD o HD."""
     t = limpiar_descripcion(texto).upper()
     if re.search(r"8K", t):
         return "8K"
@@ -172,6 +180,7 @@ def es_combo(texto: str) -> bool:
 
 
 def es_no_nuevo(texto: str) -> bool:
+    """Producto de exhibición, reacondicionado o usado, fuera del alcance."""
     return bool(re.search(r"demo|exhibici|reacond|refurb|usado|open\s*box|segunda",
                           sin_tildes(str(texto)), re.IGNORECASE))
 

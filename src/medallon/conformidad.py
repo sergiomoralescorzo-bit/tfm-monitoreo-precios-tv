@@ -46,10 +46,12 @@ FECHA_EN_NOMBRE = r"_(\d{4})(\d{2})(\d{2})_\d{6}\.json$"
 
 
 def archivo_origen():
+    """Ruta del archivo de origen relativa al lago, sin el prefijo local o abfss://."""
     return F.regexp_extract(F.input_file_name(), RUTA_EN_LAGO, 1)
 
 
 def con_metadatos(df: DataFrame, patron_fecha: str) -> DataFrame:
+    """Agrega el archivo de origen, el momento de carga y la partición por fecha."""
     df = df.withColumn("_archivo_origen", archivo_origen()).withColumn("_fecha_carga", F.current_timestamp())
     partes = [F.regexp_extract("_archivo_origen", patron_fecha, i) for i in (1, 2, 3)]
     return df.withColumn("fecha", F.concat_ws("-", *partes))
@@ -73,6 +75,7 @@ def cargar_incremental(spark: SparkSession, df: DataFrame | None, patron_fecha: 
 
 
 def cargar_maestro(spark: SparkSession, rutas: Rutas) -> int:
+    """Reemplaza la tabla del maestro con el CSV vigente. Devuelve el número de filas."""
     df = leer_csv(spark, rutas.maestro_csv)
     if df is None:
         return 0

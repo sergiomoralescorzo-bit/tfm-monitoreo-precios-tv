@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Sincronización de la raíz de datos local con ADLS Gen2 (Etapa 3).
+"""Sincronización de la raíz de datos local con ADLS Gen2.
 
 Cuenta `sttfmwebscraping`, contenedor `datalake-tfm`. La captura deja los archivos originales en la
-zona de aterrizaje de Bronce, con la estructura que definió el equipo (id = AAAAMMDDTHHMMSS_xxxxxx,
+zona de aterrizaje de Bronce, con esta estructura (id = AAAAMMDDTHHMMSS_xxxxxx,
 hora de Colombia; ts = AAAAMMDD_HHMMSS):
 
     local (data/)                                   lago: bronce/aterrizaje/{sitio}/...
@@ -46,23 +46,32 @@ RAIZ_PROYECTO = Path(__file__).resolve().parents[2]
 
 
 class Destino(Protocol):
-    def subir(self, contenido: bytes, remota: str) -> None: ...
-    def bajar(self, remota: str) -> bytes | None: ...
-    def listar(self, prefijo: str) -> dict[str, int]: ...
+    """Interfaz común del lago en Azure y de la carpeta local que lo imita en las pruebas."""
+    def subir(self, contenido: bytes, remota: str) -> None:
+        """Escribe el contenido en la ruta remota, reemplazándolo si existe."""
+
+    def bajar(self, remota: str) -> bytes | None:
+        """Contenido de la ruta remota, o None si no existe."""
+
+    def listar(self, prefijo: str) -> dict[str, int]:
+        """Archivos bajo el prefijo, con su tamaño en bytes."""
 
 
 class DestinoLocal:
     """Carpeta que imita al lago (pruebas y ensayos sin Azure)."""
 
     def __init__(self, raiz: Path):
+        """Usa la carpeta dada como raíz del lago."""
         self.raiz = Path(raiz)
 
     def subir(self, contenido: bytes, remota: str) -> None:
+        """Escribe el archivo y crea las carpetas que falten."""
         destino = self.raiz / remota
         destino.parent.mkdir(parents=True, exist_ok=True)
         destino.write_bytes(contenido)
 
     def bajar(self, remota: str) -> bytes | None:
+        """Contenido del archivo, o None si no existe."""
         ruta = self.raiz / remota
         return ruta.read_bytes() if ruta.exists() else None
 
@@ -74,7 +83,9 @@ class DestinoLocal:
 
 
 class DestinoADLS:
+    """Lago en ADLS Gen2."""
     def __init__(self, cuenta: str = CUENTA, contenedor: str = CONTENEDOR):
+        """Se conecta con la cadena de TFM_ADLS_CONEXION o, si no está, con la identidad de Azure del entorno."""
         from azure.storage.filedatalake import DataLakeServiceClient
 
         conexion = os.environ.get("TFM_ADLS_CONEXION")
@@ -87,9 +98,11 @@ class DestinoADLS:
         self.fs = servicio.get_file_system_client(contenedor)
 
     def subir(self, contenido: bytes, remota: str) -> None:
+        """Sube el contenido y reemplaza el archivo si ya existe."""
         self.fs.get_file_client(remota).upload_data(contenido, overwrite=True)
 
     def bajar(self, remota: str) -> bytes | None:
+        """Contenido del archivo, o None si no existe."""
         from azure.core.exceptions import ResourceNotFoundError
         try:
             return self.fs.get_file_client(remota).download_file().readall()
@@ -97,6 +110,7 @@ class DestinoADLS:
             return None
 
     def listar(self, prefijo: str) -> dict[str, int]:
+        """Archivos bajo el prefijo, con su tamaño. Vacío si el prefijo no existe."""
         from azure.core.exceptions import ResourceNotFoundError
         try:
             return {r.name: r.content_length for r in self.fs.get_paths(path=prefijo, recursive=True)
@@ -106,12 +120,14 @@ class DestinoADLS:
 
 
 def destino_desde_entorno() -> Destino:
+    """Lago de Azure con la cuenta y el contenedor de las variables de entorno o los valores por defecto."""
     return DestinoADLS(os.environ.get("TFM_ADLS_CUENTA", CUENTA), os.environ.get("TFM_ADLS_CONTENEDOR", CONTENEDOR))
 
 
 # --------------------------------------------------------------------------- rutas
 
 def ruta_estado(sitio: str) -> str:
+    """Ruta del estado de fichas descubiertas de un sitio."""
     return f"{ATERRIZAJE}/{sitio}/estado/ultimo_estado.json"
 
 
@@ -139,6 +155,7 @@ def ruta_en_lago(relativa: str) -> str:
 
 
 def ruta_ejecucion(sitio: str, id_ejecucion: str) -> str:
+    """Ruta del registro de una ejecución en el lago."""
     return f"{ATERRIZAJE}/{sitio}/ejecuciones/ejecucion_{_marca_tiempo(id_ejecucion)}.json"
 
 
@@ -164,12 +181,14 @@ def sitios_terminados(destino: "Destino", sitios: list[str], dia: str) -> dict[s
 # --------------------------------------------------------------------------- estado (CSV local <-> JSON en el lago)
 
 def estado_a_json(sitio: str, texto_csv: str) -> bytes:
+    """Convierte el CSV de fichas descubiertas al JSON de estado del lago."""
     objetivos = list(csv.DictReader(io.StringIO(texto_csv), delimiter=";"))
     return json.dumps({"sitio": sitio, "actualizado_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                        "fichas": len(objetivos), "objetivos": objetivos}, ensure_ascii=False, indent=1).encode("utf-8")
 
 
 def estado_a_csv(contenido: bytes) -> str:
+    """Convierte el JSON de estado del lago al CSV local de fichas descubiertas."""
     salida = io.StringIO()
     w = csv.DictWriter(salida, fieldnames=["clave", "url"], delimiter=";", lineterminator="\n")
     w.writeheader()
@@ -213,7 +232,7 @@ def ejecuciones_por_sitio(raiz: Path, id_ejecucion: str) -> dict[str, dict]:
 
 
 def ejecucion_a_json(fila: dict) -> bytes:
-    """Fila del CSV -> JSON con tipos (números y fechas), validada con el modelo de la Etapa 2."""
+    """Fila del CSV -> JSON con tipos (números y fechas), validada con el modelo del registro de captura."""
     from src.extraccion.modelos import RegistroEjecucion
     return RegistroEjecucion(**{k: v for k, v in fila.items() if v != ""}).model_dump_json(indent=1).encode("utf-8")
 
@@ -247,6 +266,7 @@ def subir_corrida(destino: Destino, raiz: Path, id_ejecucion: str, con_estado: b
 
 
 def subir_maestro(destino: Destino, ruta: Path = RAIZ_PROYECTO / "data" / "maestro" / "maestro_televisores.csv") -> str:
+    """Sube el maestro de televisores a la zona de aterrizaje y devuelve su ruta remota."""
     remota = f"{ATERRIZAJE}/maestro/televisores/{ruta.name}"
     destino.subir(ruta.read_bytes(), remota)
     return remota
@@ -264,6 +284,7 @@ def empaquetar_codigo() -> bytes:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Punto de entrada por consola: sube el maestro, el paquete de código o corridas históricas."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("accion", choices=["maestro", "codigo", "historica"])
     ap.add_argument("--ids", help="historica: ids de corrida separados por coma (se suben sin estado)")

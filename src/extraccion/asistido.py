@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Captura asistida de Éxito: Chrome visible, perfil propio y una persona presente (prueba, 12-nov-2026).
+"""Captura asistida de Éxito: Chrome visible, perfil propio y una persona presente.
 
-Desde el 12-nov-2026 Éxito responde a las fichas con un desafío de Cloudflare (`cf-mitigated: challenge`).
+Éxito puede responder a las fichas con un desafío de Cloudflare (`cf-mitigated: challenge`).
 Este modo comprueba si un navegador completo, que ejecuta JavaScript y conserva la sesión, puede ver las
 fichas y, si aparece una verificación, deja que la persona la resuelva a mano en la ventana.
 
@@ -15,7 +15,7 @@ Qué hace y qué no:
   el día como «sin observación por bloqueo».
 - Sin ocultamiento, sin huellas falsas, sin proxies y sin resolución automática de CAPTCHA. El
   User-Agent de Chrome lleva además la identificación del proyecto.
-- No forma parte de la corrida programada (src/nube/tarea.py nunca lo llama). Allí, el desafío detiene
+- No forma parte de la corrida diaria (src/nube/tarea.py nunca lo llama). Allí, el desafío detiene
   a Éxito con la primera respuesta y los demás sitios siguen.
 
 Uso (desde la raíz del proyecto):
@@ -83,6 +83,7 @@ def contexto_ubicacion(html: str) -> str:
 
 
 def usuario_identificado(ua_chrome: str, ua_proyecto: str) -> str:
+    """User-Agent de Chrome con la identificación del proyecto al final, sin repetirla."""
     return ua_chrome if ua_proyecto in ua_chrome else f"{ua_chrome} {ua_proyecto}"
 
 
@@ -95,6 +96,7 @@ def avisar(mensaje: str) -> None:
 
 
 async def leer_estado(pagina, cf_mitigated: str | None = None) -> tuple[str, str]:
+    """Estado de la página abierta y su HTML. Si la página está navegando, la da como OTRA."""
     try:
         html = await pagina.content()
         titulo = await pagina.title()
@@ -155,6 +157,8 @@ async def abrir_ficha(pagina, url: str, espera_verificacion: float, reintentos: 
 
 async def capturar(objetivos: list[Objetivo], ctx: Contexto, bronze: AlmacenBronze, comunes: dict, permite,
                    espera_verificacion: float, perfil: Path) -> tuple[list[RegistroCaptura], str]:
+    """Abre cada ficha en Chrome, guarda la respuesta en bronce y la convierte en registro. Si una verificación queda
+    sin resolver, corta la captura del sitio."""
     from playwright.async_api import async_playwright
     registros: list[RegistroCaptura] = []
     mensaje = ""
@@ -200,6 +204,7 @@ async def capturar(objetivos: list[Objetivo], ctx: Contexto, bronze: AlmacenBron
 
 async def ejecutar(objetivos: list[Objetivo], config: dict, raiz: Path, espera_verificacion: float,
                    perfil: Path = PERFIL) -> tuple[list[RegistroCaptura], RegistroEjecucion]:
+    """Corrida asistida completa: captura, clasificación, conteos de la ejecución y escritura de resultados."""
     fuente, comunes = config["fuentes"][SITIO], config["comunes"]
     inicio_utc, col = ahora()
     id_ejecucion = f"{col:%Y%m%dT%H%M%S}_{uuid.uuid4().hex[:6]}"
@@ -246,6 +251,7 @@ async def ejecutar(objetivos: list[Objetivo], config: dict, raiz: Path, espera_v
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Punto de entrada por consola. Devuelve 1 si la corrida falló."""
     config = cargar_config()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--url", action="append", help="ficha de Éxito (se puede repetir); por defecto, las del estado")

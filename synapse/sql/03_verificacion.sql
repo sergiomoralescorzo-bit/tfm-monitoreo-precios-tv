@@ -1,4 +1,4 @@
--- Etapa 4. Se ejecuta en `tfm_oro`. Controles del modelo estrella (solo lectura).
+-- Se ejecuta en `tfm_oro`. Controles del modelo estrella (solo lectura).
 
 -- 1. Filas por vista
 SELECT 'dim_producto' AS vista, COUNT_BIG(*) AS filas FROM oro.dim_producto

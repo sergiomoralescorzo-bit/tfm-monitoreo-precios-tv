@@ -37,6 +37,7 @@ VERSION = re.compile(r"^(?P<base>.+/productos_[a-z]+_\d{8}_\d{6})(?:_r(?P<n>\d+)
 
 
 def leer_csv(contenido: bytes) -> list[dict]:
+    """Filas de una tabla de productos en CSV."""
     return list(csv.DictReader(io.StringIO(contenido.decode("utf-8-sig")), delimiter=";"))
 
 
@@ -52,7 +53,9 @@ def versiones(destino: lago.Destino, sitio: str, fecha: str | None = None) -> di
 
 
 def lector_evidencia(destino: lago.Destino):
+    """Función que lee del lago la respuesta guardada de una fila, o None si falta."""
     def leer(ruta_bronze: str) -> str | None:
+        """Respuesta descomprimida de la ruta de bronce, o None si no está en el lago."""
         contenido = destino.bajar(lago.ruta_en_lago(ruta_bronze))
         return None if contenido is None else gzip.decompress(contenido).decode("utf-8")
     return leer
@@ -84,6 +87,7 @@ def reprocesar_sitio(destino: lago.Destino, sitio: str, fuente: dict, motivo: st
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Punto de entrada por consola. Sin --aplicar solo informa los cambios."""
     config = cargar_config()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sitios", required=True)

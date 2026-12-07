@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Plata: ofertas tipadas, deduplicadas, clasificadas y emparejadas (RF-04, RF-05; Etapa 1, sección 6).
+"""Plata: ofertas tipadas, deduplicadas, clasificadas y emparejadas (RF-04, RF-05).
 
-Se reconstruye completo en cada corrida semanal desde bronce/conformidad: el volumen es pequeño
+Se reconstruye completo en cada corrida desde bronce/conformidad: el volumen es pequeño
 (miles de filas por día) y así el resultado no depende de corridas anteriores.
 
-Regla de emparejamiento: la misma de `src.catalogo.emparejamiento` y del informe de la Etapa 2.
+Regla de emparejamiento: la misma de `src.catalogo.emparejamiento` y del informe de captura.
 El índice de referencias se arma con el maestro y con las ofertas en alcance que traen GTIN.
 El cálculo corre en el driver sobre los productos distintos (unos pocos miles), no por fila.
 """
@@ -33,12 +33,13 @@ SITIOS_CODIGO_EN_URL = ["alkosto", "ktronix"]
 
 @F.udf(T.StringType())
 def _gtin14_udf(codigo):
+    """GTIN-14 de un código, o None si no es válido (versión UDF de gtin.a_gtin14)."""
     return gtin.a_gtin14(codigo)
 
 
 def corregir_codigo_desde_url(df: DataFrame) -> DataFrame:
     """En Alkosto y Ktronix, si el código de la URL (/p/<código>) tiene dígito de control válido y no
-    coincide con el publicado, se usa el de la URL. Corrige las capturas anteriores al extractor 0.9, que
+    coincide con el publicado, se usa el de la URL. Corrige las capturas hechas antes de ajustar el extractor, que
     tomaban el `sku` de un producto relacionado oculto en la ficha y juntaban televisores distintos bajo
     un mismo código. `codigo_corregido_url` deja la marca para la trazabilidad."""
     del_url = F.regexp_extract(F.regexp_replace("url", r"\?.*$", ""), r"/p/(\d{8,14})$", 1)
@@ -52,6 +53,7 @@ def corregir_codigo_desde_url(df: DataFrame) -> DataFrame:
 
 
 def leer_conformidad(spark: SparkSession, rutas: Rutas, tabla: str, sitios: list[str]) -> DataFrame | None:
+    """Une la tabla de conformidad de todos los sitios que la tienen. None si no hay ninguna."""
     partes = [spark.read.format("delta").load(rutas.conformidad(s, tabla)) for s in sitios
               if DeltaTable.isDeltaTable(spark, rutas.conformidad(s, tabla))]
     if not partes:
@@ -60,14 +62,18 @@ def leer_conformidad(spark: SparkSession, rutas: Rutas, tabla: str, sitios: list
 
 
 def _clave_join(*columnas: str):
+    """Clave de texto con varias columnas, para unir en Spark lo calculado en Python."""
     return F.concat_ws(SEP, *[F.coalesce(F.col(c).cast("string"), F.lit("")) for c in columnas])
 
 
 def _clave_py(*valores) -> str:
+    """La misma clave de _clave_join, calculada en Python."""
     return SEP.join("" if v is None else str(v) for v in valores)
 
 
 def tipar_ofertas(df: DataFrame) -> DataFrame:
+    """Convierte los textos de conformidad a tipos, deja la última versión reprocesada, corrige el código desde la
+    URL, quita duplicados y marca las ofertas completas y comparables."""
     df = (df.withColumn("fecha_captura_utc", F.col("fecha_captura_utc").cast("timestamp"))
             .withColumn("fecha_col", F.to_date(F.substring("fecha_captura_col", 1, 10)))
             .withColumn("hora_captura_col", F.substring("fecha_captura_col", 12, 8))
@@ -99,6 +105,7 @@ def tipar_ofertas(df: DataFrame) -> DataFrame:
 
 
 def indice_referencias(maestro: list, ofertas: list) -> IndiceReferencias:
+    """Índice de referencias con el maestro y con las ofertas que traen GTIN."""
     indice = IndiceReferencias()
     for m in maestro:
         indice.agregar(m["clave_referencia"], m["gtin14"])
@@ -130,7 +137,7 @@ def emparejar_ofertas(spark: SparkSession, ofertas: DataFrame, maestro: DataFram
 
 
 def aplicar_revision(ofertas: DataFrame, decisiones: DataFrame | None) -> DataFrame:
-    """Aplica las decisiones del equipo (bronce/aterrizaje/revision/*.csv) por sitio y sku_tienda:
+    """Aplica las decisiones de la revisión manual (bronce/aterrizaje/revision/*.csv) por sitio y sku_tienda:
         CONFIRMAR  se mantiene el emparejamiento automático
         CORREGIR   se asigna el GTIN de la columna `gtin14` (método MANUAL)
         RECHAZAR   la oferta queda SIN_EMPAREJAR
@@ -159,6 +166,7 @@ NO_INFORMADA = "No informada"
 
 
 def rango_pulgadas(col):
+    """Rango de tamaño para los filtros del tablero."""
     return (F.when(col.isNull(), None).when(col <= 32, "Hasta 32").when(col <= 43, "33 a 43")
              .when(col <= 55, "44 a 55").when(col <= 65, "56 a 65").otherwise("Más de 65"))
 
@@ -190,7 +198,7 @@ def catalogo_productos(spark: SparkSession, ofertas: DataFrame, maestro: DataFra
         "producto_key",
         F.col("gtin14_producto").alias("gtin14"),
         F.coalesce("descripcion_m", "titulo").alias("descripcion"),
-        # 21-nov-2026: sin dato se muestra «No informada» y no un valor en blanco en los segmentadores.
+        # Sin dato se muestra «No informada» y no un valor en blanco en los segmentadores.
         F.coalesce("marca_m", "marca", "marca_t", F.lit(NO_INFORMADA)).alias("marca"),
         F.coalesce("pulgadas_m", "pulgadas").alias("pulgadas"),
         F.coalesce("referencia_m", "referencia").alias("referencia"),
@@ -204,6 +212,7 @@ def catalogo_productos(spark: SparkSession, ofertas: DataFrame, maestro: DataFra
 
 
 def tipar_ejecuciones(df: DataFrame) -> DataFrame:
+    """Convierte el registro de ejecuciones a tipos y deja una fila por corrida y sitio."""
     for c in ("inicio", "fin"):
         df = df.withColumn(c, F.col(c).cast("timestamp"))
     for c in ("descubiertos", "consultados", "ok", "sin_stock", "no_encontrados", "errores", "bloqueados",
@@ -216,6 +225,7 @@ def tipar_ejecuciones(df: DataFrame) -> DataFrame:
 
 
 def guardar(df: DataFrame, ruta: str, particion: str | None = None) -> int:
+    """Sobrescribe una tabla Delta y devuelve su número de filas."""
     w = df.write.format("delta").mode("overwrite").option("overwriteSchema", "true")
     if particion:
         w = w.partitionBy(particion)
@@ -224,7 +234,8 @@ def guardar(df: DataFrame, ruta: str, particion: str | None = None) -> int:
 
 
 def construir(spark: SparkSession, rutas: Rutas, sitios: list[str] = SITIOS) -> dict[str, int]:
-    # Solo los televisores del maestro en alcance (vigentes, nuevos, sin combos), como en la Etapa 2.
+    # Solo los televisores del maestro en alcance (vigentes, nuevos, sin combos).
+    """Construye la capa plata completa: ofertas, lista de revisión, catálogo de productos y ejecuciones."""
     maestro = spark.read.format("delta").load(rutas.conformidad_maestro).filter(F.lower("en_alcance") == "true")
     crudas = leer_conformidad(spark, rutas, "productos", sitios)
     if crudas is None:
@@ -232,12 +243,12 @@ def construir(spark: SparkSession, rutas: Rutas, sitios: list[str] = SITIOS) -> 
     ofertas = emparejar_ofertas(spark, tipar_ofertas(crudas), maestro)
     ofertas = aplicar_revision(ofertas, leer_csv(spark, rutas.revision_csv))
     base = ofertas.drop("fecha").cache()   # `fecha` de la carpeta; se usa fecha_col (hora de la captura)
-    # Control de calidad (Etapa 6): motivos de precio atípico del producto en ese sitio y día.
+    # Control de calidad: motivos de precio atípico del producto en ese sitio y día.
     ofertas = base.join(F.broadcast(atipicos.motivos_por_dia(spark, base)),
                         ["fecha_col", "producto_key", "sitio"], "left").cache()
     resumen = {"precios/ofertas": guardar(ofertas, rutas.plata("precios/ofertas"), "fecha_col")}
 
-    # Lista de trabajo para el equipo: copia las columnas sitio y sku_tienda al CSV de decisiones.
+    # Lista de trabajo para la revisión manual: copia las columnas sitio y sku_tienda al CSV de decisiones.
     ventana = Window.partitionBy("sitio", "sku_tienda").orderBy(F.col("fecha_captura_utc").desc())
     revision = (ofertas.filter(F.col("comparable")
                                & F.col("metodo_emparejamiento").isin("REFERENCIA", "SIN_EMPAREJAR", "MANUAL"))

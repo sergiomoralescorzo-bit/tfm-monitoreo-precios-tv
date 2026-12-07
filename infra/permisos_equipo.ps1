@@ -1,4 +1,4 @@
-﻿# Permisos máximos del equipo sobre los recursos del TFM (decisión del equipo, 16-oct-2026).
+﻿# Permisos de los integrantes del proyecto sobre los recursos del TFM.
 # Ejecutar con una cuenta Owner de la suscripción, después de `az login`. Se puede repetir sin duplicar.
 #
 #   Owner                    grupo RG-TFM-WEBSCRAPING: todos los recursos (lago, Synapse, ADF, ACR,

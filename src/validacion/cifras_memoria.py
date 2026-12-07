@@ -3,8 +3,8 @@
 
 Corre en la imagen tfm-medallon (Spark 3.4 + Delta), sobre la carpeta que deja `metricas.py bajar`:
 
-    MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/app" -v "C:/tfm_lago_30nov:/lago" -e PYTHONPATH=/app \
-      --entrypoint python acrtfmwebscraping.azurecr.io/tfm-medallon:0.8 \
+    docker run --rm -v "<proyecto>:/app" -v "<carpeta del lago>:/lago" -e PYTHONPATH=/app \
+      --entrypoint python <imagen tfm-medallon> \
       -m src.validacion.cifras_memoria --lago /lago --salida /app/data/validacion/2026-11-30
 
 Escribe cifras_memoria.json: días con datos, ofertas con existencias, estados de ejecución, brecha entre
@@ -22,14 +22,17 @@ BASE = (20261116, 20261122)      # línea base: la semana anterior
 
 
 def leer(spark, lago, ruta):
+    """Tabla Delta del lago local."""
     return spark.read.format("delta").load(f"{lago}/{ruta}")
 
 
 def filas(df):
+    """Filas de un DataFrame como lista de diccionarios."""
     return [r.asDict() for r in df.collect()]
 
 
 def main():
+    """Calcula las cifras con corte en --hasta y las escribe en cifras_memoria.json."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--lago", required=True)
     ap.add_argument("--salida", required=True)
@@ -89,6 +92,7 @@ def main():
 
     # Detector por cadena y periodo
     def periodo(rango):
+        """Filtro de fecha_key dentro de un rango (desde, hasta)."""
         return F.col("fecha_key").between(*rango)
     evalu = fact.filter("descuento_respaldado IS NOT NULL")
     for nombre, rango in (("bf", BF), ("base", BASE)):

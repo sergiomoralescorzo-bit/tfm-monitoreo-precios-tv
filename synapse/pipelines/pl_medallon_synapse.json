@@ -1,7 +1,7 @@
 {
   "name": "pl_medallon_synapse",
   "properties": {
-    "description": "Alternativa con Synapse Spark (opción A): procesa el medallón con el notebook nb_medallon_semanal en el pool sptfm. Requiere cuota de vCores de Spark en el área de trabajo.",
+    "description": "Alternativa con Synapse Spark: procesa el medallón con el notebook nb_medallon_semanal en el pool sptfm. Requiere cuota de vCores de Spark en el área de trabajo.",
     "activities": [
       {
         "name": "Medallon semanal",

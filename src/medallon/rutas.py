@@ -24,33 +24,43 @@ SITIOS = ["alkosto", "ktronix", "jumbo", "olimpica", "exito"]
 
 
 def base_abfss(cuenta: str = "sttfmwebscraping", contenedor: str = "datalake-tfm") -> str:
+    """Raíz abfss:// del contenedor del lago."""
     return f"abfss://{contenedor}@{cuenta}.dfs.core.windows.net"
 
 
 class Rutas:
+    """Rutas de cada capa a partir de una raíz, que puede ser el lago en Azure o una carpeta local."""
     def __init__(self, base: str):
+        """Guarda la raíz sin barra final."""
         self.base = base.rstrip("/")
 
     def aterrizaje(self, sitio: str, tipo: str) -> str:
+        """Carpeta de aterrizaje de un sitio para un tipo de archivo (crudo, ejecuciones, capturas...)."""
         return f"{self.base}/bronce/aterrizaje/{sitio}/{tipo}"
 
     @property
     def maestro_csv(self) -> str:
+        """Patrón del CSV del maestro en la zona de aterrizaje."""
         return f"{self.base}/bronce/aterrizaje/maestro/televisores/*.csv"
 
     @property
     def revision_csv(self) -> str:
+        """Patrón de los CSV con las decisiones de revisión manual."""
         return f"{self.base}/bronce/aterrizaje/revision/*.csv"
 
     def conformidad(self, sitio: str, tabla: str) -> str:
+        """Tabla Delta de conformidad de un sitio."""
         return f"{self.base}/bronce/conformidad/{sitio}/{tabla}"
 
     @property
     def conformidad_maestro(self) -> str:
+        """Tabla Delta de conformidad del maestro."""
         return f"{self.base}/bronce/conformidad/maestro/televisores"
 
     def plata(self, tabla: str) -> str:
+        """Tabla Delta de la capa plata."""
         return f"{self.base}/plata/{tabla}"
 
     def oro(self, tabla: str) -> str:
+        """Tabla Delta de la capa oro."""
         return f"{self.base}/oro/{tabla}"

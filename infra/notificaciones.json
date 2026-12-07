@@ -2,7 +2,7 @@
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
   "contentVersion": "1.0.0.0",
   "metadata": {
-    "descripcion": "Notificaciones de fallos de las pipelines del TFM (16-oct-2026). 1) Logic App la-tfm-notificaciones: la llama pl_notificar_fallo y envía un correo (Outlook) y una tarjeta a Teams (webhook de Workflows). 2) Respaldo: alerta de Azure Monitor sobre la métrica IntegrationPipelineRunsEnded (Result = Failed) de Synapse, con correo del grupo de acciones ag-tfm-fallos."
+    "descripcion": "Notificaciones de fallos de las pipelines del TFM. 1) Logic App la-tfm-notificaciones: la llama pl_notificar_fallo y envía un correo (Outlook) y una tarjeta a Teams (webhook de Workflows). 2) Respaldo: alerta de Azure Monitor sobre la métrica IntegrationPipelineRunsEnded (Result = Failed) de Synapse, con correo del grupo de acciones ag-tfm-fallos."
   },
   "parameters": {
     "correos": {

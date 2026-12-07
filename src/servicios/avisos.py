@@ -37,10 +37,12 @@ PIE = ("Resumen generado con plantillas a partir de la capa oro del sistema de m
 # --------------------------------------------------------------------------- formatos
 
 def pesos(n) -> str:
+    """Valor en pesos con puntos de miles ($1.549.900)."""
     return "$" + f"{int(n):,}".replace(",", ".") if n is not None else "sin dato"
 
 
 def pct(x, decimales: int = 1, signo: bool = False) -> str:
+    """Proporción como porcentaje con coma decimal y, si se pide, con signo."""
     if x is None:
         return "sin dato"
     v = f"{abs(x) * 100:.{decimales}f}".replace(".", ",")
@@ -49,26 +51,31 @@ def pct(x, decimales: int = 1, signo: bool = False) -> str:
 
 
 def fecha_larga(f: date) -> str:
+    """Fecha en español: viernes 27 de noviembre de 2026."""
     return f"{DIAS[f.weekday()]} {f.day} de {MESES[f.month - 1]} de {f.year}"
 
 
 def plural(n: int, singular: str, plural_: str) -> str:
+    """Cantidad con la palabra en singular o en plural."""
     return f"{n} {singular if n == 1 else plural_}"
 
 
 def producto(e: dict) -> str:
+    """Nombre corto del producto: marca, pulgadas y referencia, o la descripción si faltan."""
     partes = [e.get("marca") or "", f'{e["pulgadas"]}"' if e.get("pulgadas") else "", e.get("referencia") or ""]
     texto = " ".join(p for p in partes if p).strip()
     return texto or (e.get("descripcion") or e.get("producto_key") or "")
 
 
 def _esc(t) -> str:
+    """Texto escapado para HTML."""
     return html.escape(str(t), quote=True)
 
 
 # --------------------------------------------------------------------------- suscripciones
 
 def leer_suscripciones(ruta: Path) -> list[dict]:
+    """Suscripciones con correo del archivo YAML. Vacío si el archivo no existe."""
     ruta = Path(ruta)
     if not ruta.exists():
         return []
@@ -96,15 +103,18 @@ def coincide(evento: dict, filtro: dict | None) -> bool:
 # --------------------------------------------------------------------------- resumen diario
 
 def _orden(e: dict):
+    """Orden de los eventos: primero las variaciones más grandes."""
     return -abs(e.get("variacion_pct") or 0)
 
 
 def _linea_evento(e: dict) -> str:
+    """Frase de un evento, con un aviso si su precio está marcado como atípico."""
     texto = _linea_evento_sola(e)
     return texto + " (precio marcado como atípico: revisar)" if e.get("revisar_atipico") else texto
 
 
 def _linea_evento_sola(e: dict) -> str:
+    """Frase de un evento según su tipo, con las cifras del día."""
     base = f"{producto(e)} en {e.get('tienda')}"
     t = e["tipo_evento"]
     if t == "CAMBIO_PRECIO":
@@ -191,7 +201,7 @@ def parrafos_resumen(datos: dict, p: dict) -> list[tuple[str, list[str]]]:
                        [f"{c['cadena']}: {c['marcadas']} de {c['evaluables']} ({pct(c['marcadas'] / c['evaluables'])}); "
                         f"descuento anunciado medio de {pct(c.get('anunciado'))} y respaldado de "
                         f"{pct(c.get('respaldado'))}" for c in por_cadena]))
-    elif datos.get("marcadas_vigentes"):   # datos guardados antes del 19-nov, sin detalle por cadena
+    elif datos.get("marcadas_vigentes"):   # datos de una versión anterior, sin detalle por cadena
         salida.append((f"En total, {plural(datos['marcadas_vigentes'], 'oferta tiene', 'ofertas tienen')} hoy "
                        f"un descuento sin respaldo en el historial.", []))
 
@@ -205,6 +215,7 @@ def parrafos_resumen(datos: dict, p: dict) -> list[tuple[str, list[str]]]:
 
 
 def _html(titulo: str, bloques: list[tuple[str, list[str]]], pie: str) -> str:
+    """Cuerpo HTML del correo: título, frases con sus detalles y pie."""
     partes = [f"<h3>{_esc(titulo)}</h3>"]
     for frase, detalles in bloques:
         partes.append(f"<p>{_esc(frase)}</p>")
@@ -215,6 +226,7 @@ def _html(titulo: str, bloques: list[tuple[str, list[str]]], pie: str) -> str:
 
 
 def _texto(titulo: str, bloques: list[tuple[str, list[str]]]) -> str:
+    """Versión en texto plano del mismo mensaje."""
     lineas = [titulo, ""]
     for frase, detalles in bloques:
         lineas.append(frase)
@@ -225,6 +237,7 @@ def _texto(titulo: str, bloques: list[tuple[str, list[str]]]) -> str:
 # --------------------------------------------------------------------------- alertas
 
 def _tabla_alertas(eventos: list[dict]) -> str:
+    """Tabla HTML con un evento por fila y el enlace a la ficha."""
     filas = "".join(
         f"<tr><td>{_esc(NOMBRES[e['tipo_evento']])}</td><td>{_esc(producto(e))}</td><td>{_esc(e.get('tienda'))}</td>"
         f"<td>{_esc(_linea_evento(e).split(': ', 1)[-1] if ': ' in _linea_evento(e) else '')}</td>"

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Reproceso desde bronce: vuelve a extraer una corrida con las respuestas guardadas, sin pedir nada a los sitios.
 
-Se usa cuando se corrige un extractor. Ejemplo: el 15-oct-2026 se corrigieron los precios de 10 millones o más
-de Alkosto y Ktronix, que los microdatos publican en notación científica.
+Se usa cuando se corrige un extractor, por ejemplo para los precios de 10 millones o más de Alkosto y Ktronix,
+que los microdatos publican en notación científica.
 
 Cada fila de la tabla de productos original se reconstruye así:
   - si tiene evidencia (`ruta_bronze`) y su estado salió del parseo (OK, SIN_STOCK, NO_ENCONTRADO o
@@ -24,11 +24,13 @@ FECHAS = ("fecha_captura_utc", "fecha_captura_col")
 
 
 def _reparseable(fila: dict) -> bool:
+    """La fila tiene evidencia guardada y su estado salió del parseo, no de un error HTTP."""
     return (bool(fila.get("ruta_bronze")) and EstadoExtraccion(fila["estado_extraccion"]) in REPARSEABLES
             and not (fila.get("mensaje") or "").startswith("HTTP "))
 
 
 def _sin_vacios(fila: dict) -> dict:
+    """Quita los campos vacíos para que el modelo use sus valores por defecto."""
     return {k: v for k, v in fila.items() if v not in ("", None)}
 
 
@@ -64,6 +66,7 @@ def reprocesar(filas: list[dict], leer_evidencia: Callable[[str], str | None], s
 
 
 def _texto(valor) -> str:
+    """Valor como texto para comparar, con None como cadena vacía."""
     return "" if valor is None else str(valor)
 
 

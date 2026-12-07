@@ -8,6 +8,7 @@ _LOC = re.compile(r"<loc>\s*(.*?)\s*</loc>", re.S)
 
 
 def locs(xml: str) -> list[str]:
+    """URL de las etiquetas <loc> de un sitemap."""
     return [u.replace("&amp;", "&") for u in _LOC.findall(xml)]
 
 

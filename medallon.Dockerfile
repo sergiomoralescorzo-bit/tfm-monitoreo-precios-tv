@@ -1,4 +1,4 @@
-# Imagen del medallón (Etapa 3, opción B): Spark 3.4 + Delta 2.4 en modo local, igual a tests_spark y al
+# Imagen del medallón: Spark 3.4 + Delta 2.4 en modo local, igual a tests_spark y al
 # runtime de Synapse. Corre en el Container Apps Job `caj-tfm-medallon` (ver src/nube/tarea_medallon.py).
 # Construir:  docker build -f medallon.Dockerfile -t tfm-medallon:0.9 .
 # Probar:     docker run --rm -v "<carpeta lago>:/lago" tfm-medallon:0.9 --lago-local /lago

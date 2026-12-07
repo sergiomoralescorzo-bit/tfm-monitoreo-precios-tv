@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Pruebas de la Etapa 3: sincronización con el lago, usando una carpeta que imita a ADLS."""
+"""Sincronización con el lago, usando una carpeta que imita a ADLS."""
 import io
 import json
 import zipfile
@@ -16,11 +16,13 @@ EJEC = "id_ejecucion;sitio;modo;inicio;fin;duracion_s;ok;estado;mensaje\n"
 
 
 def crear(ruta: Path, texto: str = "x") -> None:
+    """Crea un archivo de prueba con sus carpetas."""
     ruta.parent.mkdir(parents=True, exist_ok=True)
     ruta.write_text(texto, encoding="utf-8")
 
 
 def raiz_con_corridas(raiz: Path) -> None:
+    """Carpeta local con dos corridas de Jumbo, su estado y su registro de ejecuciones."""
     for id_ in (ID, OTRO):
         fecha = f"{id_[:4]}-{id_[4:6]}-{id_[6:8]}"
         crear(raiz / "bronze" / "jumbo" / f"fecha={fecha}" / id_ / "00001_tv.json.gz")
@@ -37,26 +39,31 @@ def raiz_con_corridas(raiz: Path) -> None:
     (f"bronze/jumbo/fecha=2026-10-14/{ID}/00001_tv.json.gz", f"{A}/jumbo/capturas/2026/10/14/{ID}/00001_tv.json.gz"),
 ])
 def test_ruta_en_lago(local, remota):
+    """Cada archivo local tiene su ruta en la zona de aterrizaje del lago."""
     assert lago.ruta_en_lago(local) == remota
 
 
 def test_rutas_de_estado_y_ejecucion():
+    """Rutas del estado de fichas y del registro de una ejecución."""
     assert lago.ruta_estado("olimpica") == f"{A}/olimpica/estado/ultimo_estado.json"
     assert lago.ruta_ejecucion("exito", ID) == f"{A}/exito/ejecuciones/ejecucion_20261014_080000.json"
 
 
 def test_ruta_sin_destino():
+    """Un archivo que no va al lago da error."""
     with pytest.raises(ValueError):
         lago.ruta_en_lago("informes/informe.md")
 
 
 def test_archivos_de_corrida_solo_incluye_esa_corrida(tmp_path):
+    """Solo se suben los archivos de la corrida pedida."""
     raiz_con_corridas(tmp_path)
     rutas = {p.relative_to(tmp_path).as_posix() for p in lago.archivos_de_corrida(tmp_path, ID)}
     assert rutas == {f"bronze/jumbo/fecha=2026-10-14/{ID}/00001_tv.json.gz", f"capturas/jumbo/fecha=2026-10-14/{ID}.csv"}
 
 
 def test_subir_corrida_y_bajar_estado(tmp_path):
+    """Subir una corrida deja sus archivos en el lago y el estado se puede bajar de nuevo."""
     local, nube = tmp_path / "local", tmp_path / "nube"
     raiz_con_corridas(local)
     destino = lago.DestinoLocal(nube)
@@ -77,6 +84,7 @@ def test_subir_corrida_y_bajar_estado(tmp_path):
 
 
 def test_corrida_historica_no_reemplaza_el_estado(tmp_path):
+    """Subir una corrida histórica no reemplaza el estado vigente del sitio."""
     local, nube = tmp_path / "local", tmp_path / "nube"
     raiz_con_corridas(local)
     crear(nube / A / "jumbo/estado/ultimo_estado.json", "vigente")
@@ -89,16 +97,19 @@ def test_corrida_historica_no_reemplaza_el_estado(tmp_path):
 
 
 def test_sin_ejecuciones(tmp_path):
+    """Sin registro de ejecuciones no hay ejecuciones por sitio."""
     assert lago.ejecuciones_por_sitio(tmp_path, ID) == {}
 
 
 def test_maestro_va_a_televisores(tmp_path):
+    """El maestro se sube a la carpeta de televisores de la zona de aterrizaje."""
     maestro = tmp_path / "maestro_televisores.csv"
     maestro.write_text("x", encoding="utf-8")
     assert lago.subir_maestro(lago.DestinoLocal(tmp_path / "nube"), maestro) == f"{A}/maestro/televisores/maestro_televisores.csv"
 
 
 def test_paquete_de_codigo_para_spark():
+    """El paquete de código para Spark lleva el catálogo y el medallón, no la extracción."""
     with zipfile.ZipFile(io.BytesIO(lago.empaquetar_codigo())) as z:
         nombres = set(z.namelist())
     assert {"src/__init__.py", "src/catalogo/emparejamiento.py", "src/medallon/plata.py"} <= nombres
@@ -108,6 +119,7 @@ def test_paquete_de_codigo_para_spark():
 # --------------------------------------------------------------------------- job de medallón (sin Spark)
 
 def test_medallon_baja_solo_lo_que_lee_spark(tmp_path):
+    """El contenedor del medallón baja lo que Spark lee y deja fuera la evidencia y el estado."""
     from src.nube import tarea_medallon as tm
     nube = tmp_path / "nube"
     for r in [f"{A}/jumbo/crudo/2026/10/14/p.csv", f"{A}/jumbo/ejecuciones/e.json", f"{A}/maestro/televisores/m.csv",
@@ -124,6 +136,7 @@ def test_medallon_baja_solo_lo_que_lee_spark(tmp_path):
 
 
 def test_medallon_sube_cambios_con_el_log_al_final(tmp_path):
+    """El medallón sube solo los archivos nuevos o cambiados y deja el _delta_log para el final."""
     from src.nube import tarea_medallon as tm
     local = tmp_path / "local"
     crear(local / "oro/hechos/f/_delta_log/00000000000000000000.json")
@@ -137,7 +150,9 @@ def test_medallon_sube_cambios_con_el_log_al_final(tmp_path):
     subidas = []
 
     class Registro(lago.DestinoLocal):
+        """Destino que anota el orden de las subidas."""
         def subir(self, contenido, remota):
+            """Anota la ruta sin escribir nada."""
             subidas.append(remota)
 
     assert tm.subir(Registro(tmp_path / "nube"), local, antes)[0] == 2
@@ -145,6 +160,7 @@ def test_medallon_sube_cambios_con_el_log_al_final(tmp_path):
 
 
 def test_subir_corrida_por_sitio(tmp_path):
+    """Subir un sitio solo sube sus archivos, su estado y su ejecución."""
     local, nube = tmp_path / "local", tmp_path / "nube"
     raiz_con_corridas(local)
     crear(local / "bronze" / "exito" / "fecha=2026-10-14" / ID / "00001_tv.html.gz")
@@ -159,11 +175,13 @@ def test_subir_corrida_por_sitio(tmp_path):
 
 
 def _ejecucion(destino, sitio, marca, estado):
+    """Registro de ejecución de prueba en el lago."""
     destino.subir(json.dumps({"sitio": sitio, "estado": estado}).encode(),
                   f"{lago.ATERRIZAJE}/{sitio}/ejecuciones/ejecucion_{marca}.json")
 
 
 def test_sitios_terminados_solo_del_dia_y_con_datos(tmp_path):
+    """Cuentan como terminados los sitios del día con ejecución EXITOSA o PARCIAL."""
     d = lago.DestinoLocal(tmp_path)
     _ejecucion(d, "alkosto", "20261119_060108", "EXITOSA")
     _ejecucion(d, "exito", "20261119_060108", "PARCIAL")
@@ -174,6 +192,7 @@ def test_sitios_terminados_solo_del_dia_y_con_datos(tmp_path):
 
 
 def test_reintento_no_repite_los_sitios_terminados(tmp_path, monkeypatch):
+    """En un reintento la captura solo vuelve a consultar los sitios que no terminaron."""
     from src.nube import tarea
     d = lago.DestinoLocal(tmp_path / "lago")
     hoy = tarea.ahora()[1].strftime("%Y%m%d")
@@ -181,6 +200,7 @@ def test_reintento_no_repite_los_sitios_terminados(tmp_path, monkeypatch):
     pedidos = []
 
     async def falso_ejecutar(sitios, *a, **k):
+        """Anota los sitios pedidos sin capturar nada."""
         pedidos.append(list(sitios))
         return []
     monkeypatch.setattr(tarea, "ejecutar", falso_ejecutar)

@@ -11,6 +11,7 @@ _SLUG = re.compile(r"\.com/(.+)/p$")
 
 
 def objetivos_desde_urls(urls: list[str]) -> list[Objetivo]:
+    """Fichas del sitemap, con el slug del producto como clave para la API de catálogo."""
     salida = []
     for u in urls:
         m = _SLUG.search(u)
@@ -32,6 +33,7 @@ def _oferta(item: dict, vendedor_propio: str) -> tuple[dict | None, bool]:
 
 
 def _especificacion(producto: dict, nombre: str) -> str | None:
+    """Primer valor de una especificación del producto (por ejemplo Modelo o EAN)."""
     valores = producto.get(nombre)
     if isinstance(valores, list) and valores:
         return str(valores[0]).strip() or None

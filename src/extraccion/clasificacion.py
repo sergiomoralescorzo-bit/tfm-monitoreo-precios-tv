@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Exclusiones previas al emparejamiento (Etapa 1, sección 6).
+"""Exclusiones previas al emparejamiento.
 
 No se borra nada: cada registro queda marcado con `en_alcance` y, si no lo está, con el motivo.
 La capa Silver filtra con esas marcas.
@@ -29,6 +29,7 @@ def es_accesorio(titulo: str) -> bool:
 
 
 def clasificar(r: RegistroCaptura) -> RegistroCaptura:
+    """Marca el registro como en alcance o anota el primer motivo de exclusión que cumpla."""
     if r.estado_extraccion not in (EstadoExtraccion.OK, EstadoExtraccion.SIN_STOCK):
         motivo = "SIN_DATOS"
     elif not r.titulo:

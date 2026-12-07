@@ -2,7 +2,7 @@
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
   "contentVersion": "1.0.0.0",
   "metadata": {
-    "descripcion": "Vigilancia de ejecuciones del TFM (19-oct-2026). Logic App la-tfm-vigilancia: todos los días a las 09:30 de Colombia consulta en Synapse si pl_captura_diaria y pl_medallon_diario terminaron en Succeeded en las últimas 5 horas (los dos corren a diario desde el 19-oct, encadenados por pl_orquestador_diario). Si no, avisa por correo y Teams a través de la-tfm-notificaciones. Cubre el caso que la alerta de fallos no ve: que una pipeline no se ejecute (como el 18-oct)."
+    "descripcion": "Vigilancia de ejecuciones del TFM. Logic App la-tfm-vigilancia: todos los días a las 09:30 de Colombia consulta en Synapse si pl_captura_diaria y pl_medallon_diario terminaron en Succeeded en las últimas 5 horas (los dos corren a diario, encadenados por pl_orquestador_diario). Si no, avisa por correo y Teams a través de la-tfm-notificaciones. Cubre el caso que la alerta de fallos no ve: que una pipeline no se ejecute."
   },
   "parameters": {
     "urlAviso": {

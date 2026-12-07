@@ -19,13 +19,14 @@ FECHA_UTC, FECHA_COL = "2026-10-15T01:09:39.123456Z", "2026-10-14T20:09:39.12345
 
 
 def fila(**campos) -> RegistroCaptura:
+    """Fila de la corrida de ejemplo de Alkosto con los campos que se pasen."""
     base = dict(id_ejecucion=ID, fecha_captura_utc=FECHA_UTC, fecha_captura_col=FECHA_COL, cadena="Alkosto/Ktronix",
                 sitio="alkosto", url=URL, metodo="http_html")
     return RegistroCaptura(**{**base, **campos})
 
 
 def lago_con_error(raiz: Path) -> lago.DestinoLocal:
-    """Corrida del 14-oct con el error: 3.999.997 en lugar de 39.999.900; más una fila con error HTTP."""
+    """Corrida con el precio mal leído (3.999.997 en lugar de 39.999.900) y una fila con error HTTP."""
     destino = lago.DestinoLocal(raiz)
     destino.subir((FIXTURES / "alkosto_ficha_precio_alto.html.gz").read_bytes(), lago.ruta_en_lago(EVIDENCIA))
     filas = [fila(estado_extraccion=EstadoExtraccion.OK, ruta_bronze=EVIDENCIA, sku_tienda="6921732899530",
@@ -37,10 +38,13 @@ def lago_con_error(raiz: Path) -> lago.DestinoLocal:
 
 
 def leer(destino, ruta) -> list[dict]:
+    """Filas de un CSV del lago de prueba."""
     return list(csv.DictReader(io.StringIO(destino.bajar(ruta).decode("utf-8-sig")), delimiter=";"))
 
 
 def test_reproceso_corrige_sin_tocar_el_original(tmp_path):
+    """El reproceso deja una versión nueva con el precio corregido, conserva el original y no repite versiones sin
+    cambios."""
     destino = lago_con_error(tmp_path)
     original = destino.bajar(f"{CRUDO}.csv")
     fuente = cargar_config()["fuentes"]["alkosto"]

@@ -8,6 +8,7 @@ P = {"alertas": {"umbral_cambio_precio": 0.10, "max_por_tipo_en_resumen": 5}}
 
 
 def evento(tipo, **kw):
+    """Evento de ejemplo de un Samsung de 55 pulgadas en Éxito, con los campos que se pasen."""
     base = {"tipo_evento": tipo, "producto_key": "08806095465937", "marca": "SAMSUNG", "pulgadas": 55,
             "referencia": "UN55U8000F", "tienda": "Éxito", "sitio": "exito", "precio_anterior": 2_000_000,
             "precio_actual": 1_600_000, "variacion_pct": -0.2, "precio_lista": 3_000_000,
@@ -18,6 +19,7 @@ def evento(tipo, **kw):
 
 
 def datos(eventos=(), **kw):
+    """Datos del día de ejemplo, con los eventos y campos que se pasen."""
     d = {"fecha": "2026-11-27", "ofertas": {"con_stock": 980, "sitios": 5}, "productos_comparables": 140,
          "brecha": {"media": 0.153, "media_anterior": 0.121}, "marcadas_vigentes": 0,
          "eventos": list(eventos), "ejecuciones": [{"tienda": "Alkosto", "estado": "EXITOSA"}]}
@@ -26,6 +28,7 @@ def datos(eventos=(), **kw):
 
 
 def test_formatos():
+    """Pesos con puntos de miles, porcentajes con coma y fecha larga en español."""
     assert avisos.pesos(1399900) == "$1.399.900"
     assert avisos.pct(0.153) == "15,3 %"
     assert avisos.pct(-0.2, signo=True) == "−20,0 %"
@@ -33,6 +36,7 @@ def test_formatos():
 
 
 def test_resumen_sin_eventos_solo_trae_las_frases_con_datos():
+    """Sin eventos, el resumen solo trae las frases de ofertas y de brecha."""
     frases = [f for f, _ in avisos.parrafos_resumen(datos(), P)]
     assert frases == [
         "La captura del día registró 980 ofertas de televisores con existencias en 5 sitios, y 140 productos "
@@ -42,6 +46,8 @@ def test_resumen_sin_eventos_solo_trae_las_frases_con_datos():
 
 
 def test_resumen_con_eventos_y_captura_parcial():
+    """Con eventos y una captura parcial, el resumen agrupa los eventos por tipo, señala los
+    precios atípicos y avisa la captura incompleta."""
     ev = [evento("CAMBIO_PRECIO"),
           evento("CAMBIO_PRECIO", variacion_pct=0.15, precio_anterior=1_000_000, precio_actual=1_150_000),
           evento("AGOTADO"),
@@ -66,11 +72,13 @@ def test_resumen_con_eventos_y_captura_parcial():
 
 
 def test_el_texto_se_repite_igual_con_los_mismos_datos():
+    """Con los mismos datos, el texto es idéntico (plantillas fijas, sin azar)."""
     d = datos([evento("CAMBIO_PRECIO"), evento("PRODUCTO_NUEVO")])
     assert avisos.armar(d, [], P) == avisos.armar(d, [], P)
 
 
 def test_coincide_por_tipo_marca_producto_y_tienda():
+    """Los filtros de una suscripción por tipo, marca, producto y tienda."""
     e = evento("CAMBIO_PRECIO")
     assert avisos.coincide(e, None)
     assert avisos.coincide(e, {"tipos": ["cambio_precio"], "marcas": ["samsung"]})
@@ -80,12 +88,14 @@ def test_coincide_por_tipo_marca_producto_y_tienda():
 
 
 def test_armar_sin_suscripciones_envia_solo_el_resumen_a_los_destinatarios_por_defecto():
+    """Sin suscripciones, solo sale el resumen para los destinatarios por defecto."""
     salida = avisos.armar(datos([evento("CAMBIO_PRECIO")]), [], P)
     assert [(m["tipo"], m["para"]) for m in salida["mensajes"]] == [("resumen", "")]
     assert salida["teams"]["titulo"] == "Resumen de precios de televisores del viernes 27 de noviembre de 2026"
 
 
 def test_armar_con_suscripciones():
+    """Cada suscriptor recibe el resumen si lo pidió y solo las alertas que coinciden con sus filtros."""
     sus = [{"correo": "a@x.co", "alertas": {"marcas": ["SAMSUNG"]}},
            {"correo": "b@x.co", "resumen": False, "alertas": {"marcas": ["LG"]}},
            {"correo": "c@x.co"}]
@@ -98,6 +108,7 @@ def test_armar_con_suscripciones():
 
 
 def test_leer_suscripciones(tmp_path):
+    """Solo cuentan las suscripciones con correo. Un archivo ausente no da error."""
     ruta = tmp_path / "s.yaml"
     ruta.write_text("suscripciones:\n  - correo: a@x.co\n  - nombre: sin correo\n", encoding="utf-8")
     assert avisos.leer_suscripciones(ruta) == [{"correo": "a@x.co"}]
@@ -105,6 +116,7 @@ def test_leer_suscripciones(tmp_path):
 
 
 def test_avisos_del_dia_solo_envia_datos_de_hoy(tmp_path, monkeypatch):
+    """Los avisos no se envían sin la URL de envío ni con datos de otro día, y lo enviado queda guardado en el lago."""
     import json
     import sys
     import types
@@ -135,6 +147,7 @@ def test_avisos_del_dia_solo_envia_datos_de_hoy(tmp_path, monkeypatch):
 
 
 def test_detector_por_cadena_reemplaza_la_cifra_total():
+    """Con detalle por cadena, el resumen informa las ofertas marcadas por cadena en lugar del total."""
     por_cadena = [{"cadena": "Cencosud (Jumbo)", "evaluables": 55, "marcadas": 55, "anunciado": 0.467,
                    "respaldado": -0.004},
                   {"cadena": "Olímpica", "evaluables": 0, "marcadas": 0, "anunciado": None, "respaldado": None}]

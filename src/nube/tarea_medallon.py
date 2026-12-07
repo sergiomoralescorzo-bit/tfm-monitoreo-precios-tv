@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Punto de entrada del job de medallón (Azure Container Apps Job `caj-tfm-medallon`, opción B de la Etapa 3).
+"""Punto de entrada del job de medallón (Azure Container Apps Job `caj-tfm-medallon`).
 
 Spark corre en modo local dentro del contenedor, con el mismo código de `src/medallon`:
 
@@ -180,6 +180,7 @@ def ejecutar(destino: lago.Destino, raiz: Path, sitios: list[str], spark, con_av
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Punto de entrada del contenedor del medallón."""
     from src.medallon.rutas import SITIOS
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

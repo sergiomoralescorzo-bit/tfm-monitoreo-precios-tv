@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Despliegue de las vistas del modelo estrella en Synapse SQL serverless (Etapa 4).
+"""Despliegue de las vistas del modelo estrella en Synapse SQL serverless.
 
 Ejecuta los scripts de `synapse/sql/` contra `syn-tfm-webscraping-ondemand`:
 
@@ -70,6 +70,7 @@ def clave_maestra() -> str:
 
 
 def conectar(base: str, servidor: str = SERVIDOR):
+    """Conexión al endpoint serverless con la identidad de Entra ID del equipo local."""
     import mssql_python
     return mssql_python.connect(f"Server=tcp:{servidor},1433;Database={base};"
                                 "Authentication=ActiveDirectoryDefault;Encrypt=yes;", autocommit=True)
@@ -91,6 +92,7 @@ def imprimir(cursor) -> None:
 
 
 def ejecutar(scripts: list[tuple[str, str]], variables: dict[str, str], servidor: str = SERVIDOR) -> int:
+    """Ejecuta cada script lote por lote en su base de datos. Devuelve el número de lotes."""
     n = 0
     for archivo, base in scripts:
         texto = sustituir((CARPETA / archivo).read_text(encoding="utf-8"), variables)
@@ -108,6 +110,7 @@ def ejecutar(scripts: list[tuple[str, str]], variables: dict[str, str], servidor
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Punto de entrada por consola: desplegar, verificar o dar permisos de lectura."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("accion", choices=["desplegar", "verificar", "permisos"])
     ap.add_argument("--usuarios", help="permisos: correos de Entra ID separados por coma")

@@ -1,4 +1,4 @@
-/// Endpoint de Synapse SQL serverless (Etapa 4).
+/// Endpoint de Synapse SQL serverless.
 expression Servidor = "syn-tfm-webscraping-ondemand.sql.azuresynapse.net" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
 	lineageTag: 3b48027a-845e-5e5a-90e0-4f8581f15e4f
 

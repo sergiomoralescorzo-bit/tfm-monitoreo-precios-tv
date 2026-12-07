@@ -1,4 +1,4 @@
--- Etapa 4. Se ejecuta en `tfm_oro`. Modelo estrella (constelación) sobre las tablas Delta de oro/.
+-- Se ejecuta en `tfm_oro`. Modelo estrella (constelación) sobre las tablas Delta de oro/.
 --
 --   dimensiones  oro.dim_producto, oro.dim_tienda, oro.dim_calendario
 --   hechos       oro.fact_precio_diario (producto × tienda × día), oro.fact_ejecucion (corrida × sitio)
@@ -8,7 +8,7 @@
 -- Cada vista lee la versión vigente de la tabla Delta (FORMAT = 'DELTA'), así que no hay que
 -- volver a crearlas cuando corre el medallón. Los tipos se fijan en WITH: así no dependen de la
 -- inferencia y los textos quedan con largo acotado (mejores planes y menos memoria en Power BI).
--- Los largos tienen holgura frente a los máximos observados el 16-oct (comentario al lado).
+-- Los largos tienen holgura frente a los máximos observados en los datos (comentario al lado).
 -- Las relaciones son: fecha_key -> dim_calendario, producto_key -> dim_producto, tienda_key -> dim_tienda.
 
 CREATE OR ALTER VIEW oro.dim_producto AS
@@ -83,7 +83,7 @@ WITH (
     id_ejecucion           varchar(40),    -- 22
     ruta_bronze            varchar(400),   -- 161: evidencia en bronce (RNF-05)
     url                    varchar(800),   -- 119
-    motivos_atipico        varchar(200),   -- control de calidad (Etapa 6): motivos separados por coma, o NULL
+    motivos_atipico        varchar(200),   -- control de calidad: motivos separados por coma, o NULL
     -- Detector de descuentos sin respaldo (src/medallon/detector.py; NULL si la oferta no es evaluable)
     precio_referencia_30d  bigint,
     dias_observados_30d    int,

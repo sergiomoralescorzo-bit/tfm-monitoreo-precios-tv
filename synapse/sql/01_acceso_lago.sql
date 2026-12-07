@@ -1,4 +1,4 @@
--- Etapa 4. Se ejecuta en `tfm_oro`.
+-- Se ejecuta en `tfm_oro`.
 -- Acceso al lago con la identidad administrada de Synapse (ya tiene Storage Blob Data Contributor
 -- sobre sttfmwebscraping). Así quien consulta las vistas no necesita permisos sobre el lago.
 -- La clave maestra solo protege la credencial (que no guarda secretos); el script de despliegue

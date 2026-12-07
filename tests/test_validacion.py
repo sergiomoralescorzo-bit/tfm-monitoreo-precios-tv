@@ -1,15 +1,17 @@
 # -*- coding: utf-8 -*-
-"""Reglas de la validación y de precios atípicos (Etapa 6), sin Spark."""
+"""Reglas de la validación y de precios atípicos, sin Spark."""
 from src.medallon import atipicos
 from src.validacion import reglas
 from src.validacion.metricas import _tabla, resumen_metas
 
 
 def producto(key, cadena, referencia="UN55U8000F", marca="SAMSUNG", pulgadas=55):
+    """Producto de ejemplo en una cadena, con sus atributos."""
     return {"producto_key": key, "cadena": cadena, "marca": marca, "pulgadas": pulgadas, "referencia": referencia}
 
 
 def test_pares_perdidos_misma_clave_en_otra_cadena():
+    """Un mismo modelo con GTIN distinto en dos cadenas es un par perdido."""
     filas = [producto("A", "Éxito"), producto("B", "Jumbo"),            # mismo modelo, GTIN distinto
              producto("C", "Éxito", "QN65Q7F"), producto("C", "Jumbo", "QN65Q7F"),   # ya emparejado
              producto("D", "Éxito", "UN50U8000F", pulgadas=50)]          # solo una cadena, sin par
@@ -21,16 +23,19 @@ def test_pares_perdidos_misma_clave_en_otra_cadena():
 
 def test_pares_perdidos_no_une_dentro_de_la_misma_cadena():
     # Alkosto y Ktronix son la misma cadena: dos GTIN del mismo modelo ahí no son un par perdido.
+    """Dos GTIN del mismo modelo dentro de una cadena no son un par perdido."""
     filas = [producto("A", "Colombiana"), producto("B", "Colombiana")]
     assert reglas.pares_perdidos(filas) == []
 
 
 def test_pares_perdidos_exige_mismas_pulgadas():
+    """La misma serie en otro tamaño no es un par perdido."""
     filas = [producto("A", "Éxito", "U8000F", pulgadas=55), producto("B", "Jumbo", "U8000F", pulgadas=65)]
     assert reglas.pares_perdidos(filas) == []
 
 
 def test_motivos_atipico():
+    """Cada control de precio atípico por separado."""
     assert atipicos.motivos_atipico(2_000_000, 2_500_000, [2_100_000], 1_900_000) == []
     assert atipicos.motivos_atipico(0) == ["SIN_PRECIO"]
     assert "BAJO_RANGO" in atipicos.motivos_atipico(150_000)
@@ -42,6 +47,7 @@ def test_motivos_atipico():
 
 
 def precio(fecha, sitio, cadena, venta, producto="P", disponible=True, lista=None, metodo="EAN"):
+    """Precio diario de ejemplo de un producto en un sitio."""
     return {"fecha": fecha, "producto_key": producto, "sitio": sitio, "cadena": cadena, "precio_venta": venta,
             "precio_lista": lista, "disponible": disponible, "metodo_emparejamiento": metodo}
 
@@ -49,6 +55,7 @@ def precio(fecha, sitio, cadena, venta, producto="P", disponible=True, lista=Non
 def test_marcar_compara_con_dos_o_mas_cadenas_con_stock():
     # El error de notación científica de SAP Commerce (3.999.997 en lugar de 39.999.900) se detecta
     # porque hay otras 2 cadenas con stock; con una sola no se marca a ninguna de las dos.
+    """Un precio lejos de otras cadenas se marca solo con suficiente referencia."""
     dia = [precio(1, "alkosto", "A", 3_999_997), precio(1, "jumbo", "J", 39_999_900),
            precio(1, "exito", "E", 41_000_000), precio(1, "olimpica", "O", 1_000_000, disponible=False)]
     marcadas = {f["sitio"]: f["motivos_atipico"] for f in atipicos.marcar(dia)}
@@ -64,14 +71,16 @@ def test_marcar_compara_con_dos_o_mas_cadenas_con_stock():
 
 
 def test_marcar_cambio_brusco_frente_al_dia_anterior():
+    """Una variación de más del 50% frente al día anterior se marca como cambio brusco."""
     serie = [precio(2, "exito", "E", 900_000), precio(1, "exito", "E", 2_000_000), precio(3, "exito", "E", 950_000)]
     motivos = {f["fecha"]: f["motivos_atipico"] for f in atipicos.marcar(serie)}
     assert motivos == {1: None, 2: "CAMBIO_BRUSCO", 3: None}
 
 
 def test_marcar_cambio_brusco_solo_entre_dias_con_stock():
-    # Éxito (VTEX), sin stock, publica el precio de lista como precio (19-oct-2026: TCL 65" de 3.999.900
-    # a 7.999.900). Ese día no se compara ni sirve de referencia para la vuelta del stock.
+    # Éxito (VTEX), sin stock, publica el precio de lista como precio (por ejemplo, un TCL de 65" pasa de
+    # 3.999.900 a 7.999.900). Ese día no se compara ni sirve de referencia para la vuelta del stock.
+    """Los días sin existencias no se comparan ni sirven de referencia."""
     serie = [precio(1, "exito", "E", 3_999_900, 7_999_900), precio(2, "exito", "E", 7_999_900, disponible=False),
              precio(3, "exito", "E", 3_999_900, 7_999_900)]
     marcadas = {f["fecha"]: f for f in atipicos.marcar(serie)}
@@ -80,6 +89,7 @@ def test_marcar_cambio_brusco_solo_entre_dias_con_stock():
 
 
 def test_muestra_estratificada_reproducible():
+    """La muestra estratificada se repite igual con la misma semilla."""
     filas = [{"sitio": s, "producto_key": str(i), "url": f"u{i}"} for s in ("a", "b") for i in range(20)]
     filas += [{"sitio": "c", "producto_key": "x", "url": "ux"}]
     m1 = reglas.muestra_estratificada(filas, 5, semilla=20261018)
@@ -89,6 +99,7 @@ def test_muestra_estratificada_reproducible():
 
 
 def test_resumen_metas_y_tabla():
+    """Resumen frente a las metas y tiempo de proceso según el origen de las corridas."""
     r = {"completitud": [{"completos": 95, "registros": 100}],
          "cobertura": [{"con_datos": 80, "vigentes": 100}],
          "emparejamiento": [{"en_2_o_mas_cadenas": 90, "no_unidos": 10, "ofertas_emparejadas": 87,
@@ -118,10 +129,12 @@ def test_resumen_metas_y_tabla():
 
 
 def oferta(key, cadena, referencia="UN55U8000F", marca="SAMSUNG", pulgadas=55, titulo=None):
+    """Oferta de ejemplo con título."""
     return {**producto(key, cadena, referencia, marca, pulgadas), "titulo": titulo or f"Televisor {marca} {referencia}"}
 
 
 def test_identificacion_unidos_consistentes_y_no_unidos():
+    """Identificación: unidos consistentes, unidos con otra referencia y productos sin unir."""
     filas = [oferta("A", "Éxito"), oferta("A", "Jumbo", "55U8000F"),                 # unido y consistente
              oferta("B", "Éxito", "QN65Q7F", pulgadas=65), oferta("B", "Olímpica", "QN65Q8F", pulgadas=65),  # otra ref
              oferta("C", "Colombiana", "VGSCFH75SGMZX", pulgadas=75),                 # mismo modelo, otro GTIN
@@ -136,6 +149,7 @@ def test_identificacion_unidos_consistentes_y_no_unidos():
 
 
 def test_identificacion_titulo_similar_solo_sin_referencia():
+    """Un título parecido solo cuenta como candidato cuando no hay referencia."""
     sin_ref = [oferta("A", "Éxito", None, "KALLEY", 32, 'Televisor KALLEY 32" HD Smart Android K-ATV32'),
                oferta("B", "Jumbo", None, "KALLEY", 32, 'TV KALLEY 32 pulgadas HD Smart Android K-ATV32')]
     assert reglas.identificacion(sin_ref)[0]["no_unidos_candidatos"] == 1
@@ -149,6 +163,7 @@ def test_identificacion_titulo_similar_solo_sin_referencia():
 
 
 def test_identificacion_misma_cadena_no_es_par_perdido():
+    """Dos productos de la misma cadena no cuentan como par sin unir."""
     filas = [oferta("A", "Colombiana"), oferta("B", "Colombiana")]
     assert reglas.identificacion(filas)[0] == {"unidos": 0, "unidos_consistentes": 0, "no_unidos_candidatos": 0,
                                                "pct_identificacion": None, "pct_precision": None,
@@ -158,6 +173,7 @@ def test_identificacion_misma_cadena_no_es_par_perdido():
 
 def test_identificacion_revisada_acepta_mismo_gtin_valido():
     # Challenger publica la referencia distinto en cada cadena, pero el GTIN es el mismo y es válido.
+    """En la medida revisada, un unido con el mismo GTIN válido es correcto aunque cambie la referencia."""
     filas = [oferta("07705191046334", "Éxito", "KG290", "CHALLENGER", 65),
              oferta("07705191046334", "Olímpica", "QLED65KG290", "CHALLENGER", 65),
              oferta("07705191046335", "Éxito", "AAA111", "CHALLENGER", 55),      # dígito de control errado
@@ -170,6 +186,7 @@ def test_identificacion_revisada_acepta_mismo_gtin_valido():
 
 
 def test_consistente_tolera_atributo_ausente_y_sufijo_regional():
+    """La consistencia tolera un atributo ausente y un sufijo regional, pero no otro tamaño."""
     assert reglas.consistente([oferta("A", "Éxito", "HYLED4326"), oferta("A", "Jumbo", "HYLED4326QG")])
     assert reglas.consistente([oferta("A", "Éxito"), oferta("A", "Jumbo", None)])
     assert not reglas.consistente([oferta("A", "Éxito"), oferta("A", "Jumbo", pulgadas=65)])
@@ -177,6 +194,7 @@ def test_consistente_tolera_atributo_ausente_y_sufijo_regional():
 
 
 def test_resumen_metas_identificacion():
+    """El resumen informa la identificación automática y la revisada."""
     r = {"completitud": [], "cobertura": [], "capturas": [], "medallon": [],
          "emparejamiento": [{"en_2_o_mas_cadenas": 10, "no_unidos": 0, "ofertas_emparejadas": 1, "ofertas_con_stock": 1,
                              "unidos": 10, "unidos_consistentes": 9, "no_unidos_candidatos": 2}],
@@ -192,7 +210,8 @@ def test_resumen_metas_identificacion():
 
 
 def test_marcar_cambio_brusco_persiste_mientras_no_cambie_el_precio():
-    # Caixun de Olímpica (19-nov-2026): sube de 1.299.900 a 3.699.900 y se queda ahí varios días.
+    # Un Caixun de Olímpica sube de 1.299.900 a 3.699.900 y se queda ahí varios días.
+    """La marca de cambio brusco se mantiene mientras el precio anómalo siga publicado."""
     serie = [precio(1, "olimpica", "O", 1_299_900), precio(2, "olimpica", "O", 3_699_900),
              precio(3, "olimpica", "O", 3_699_900), precio(4, "olimpica", "O", 3_699_900, disponible=False),
              precio(5, "olimpica", "O", 3_699_900), precio(6, "olimpica", "O", 1_399_900)]
@@ -203,6 +222,7 @@ def test_marcar_cambio_brusco_persiste_mientras_no_cambie_el_precio():
 
 
 def test_marcar_lista_publicada_como_venta():
+    """Se marca el precio de lista publicado como precio de venta."""
     serie = [precio(1, "olimpica", "O", 1_299_900, lista=3_699_900),
              precio(20, "olimpica", "O", 3_699_900),                 # sin lista y vende al precio tachado
              precio(20, "jumbo", "J", 1_299_900, lista=1_999_900),   # otra cadena a menos de la mitad

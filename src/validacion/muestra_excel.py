@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Libro de Excel para la revisión manual de la muestra de exactitud (Etapa 6, sección 4).
+"""Libro de Excel para la revisión manual de la muestra de exactitud de precios.
 
 Convierte `muestra_exactitud_<fecha>.csv` (lo deja `metricas.py --muestra 12`) en un libro con:
     Revisión        una fila por oferta, con el hipervínculo a la ficha, lo que capturó el sistema y las
-                    columnas que llena el equipo (precio de venta y de lista en la página, existencias,
+                    columnas que llena quien revisa (precio de venta y de lista en la página, existencias,
                     producto correcto, revisor, hora y observación). «¿Coincide?» se calcula solo.
     Resumen         porcentajes por tienda y en total, con fórmulas (se actualizan al llenar la revisión).
     Categoría       cuántos televisores muestra la categoría de cada sitio (cobertura externa).
@@ -35,7 +35,7 @@ BLANCO = Font(color="FFFFFF", bold=True)
 LINEA = Border(bottom=Side(style="thin", color="C9CED6"))
 PESOS = '"$"#,##0'
 
-# (encabezado, ancho, origen): origen = campo del CSV, "=fórmula" con {f} = fila, o None = lo llena el equipo
+# (encabezado, ancho, origen): origen = campo del CSV, "=fórmula" con {f} = fila, o None = lo llena quien revisa
 COLUMNAS = [
     ("N.º", 5, "n"),
     ("Tienda", 10, "tienda"),
@@ -62,11 +62,13 @@ FILA0 = 4  # primera fila de datos
 
 
 def leer_csv(ruta: Path) -> list[dict]:
+    """Filas del CSV de la muestra."""
     with open(ruta, encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f, delimiter=";"))
 
 
 def hora_colombia(texto: str) -> datetime | None:
+    """Hora UTC de la captura convertida a la hora de Colombia, sin zona horaria para Excel."""
     if not texto:
         return None
     t = datetime.fromisoformat(texto.strip().replace(" ", "T")[:26])
@@ -74,6 +76,7 @@ def hora_colombia(texto: str) -> datetime | None:
 
 
 def _numero(v):
+    """Valor numérico entero si se puede convertir. Si no, el valor original."""
     try:
         return int(float(v))
     except (TypeError, ValueError):
@@ -81,6 +84,7 @@ def _numero(v):
 
 
 def _encabezado(ws, fila: int, textos: list[str]) -> None:
+    """Fila de encabezado con fondo azul y texto blanco."""
     for c, t in enumerate(textos, 1):
         celda = ws.cell(fila, c, t)
         celda.fill, celda.font = AZUL, BLANCO
@@ -88,6 +92,8 @@ def _encabezado(ws, fila: int, textos: list[str]) -> None:
 
 
 def hoja_revision(ws, filas: list[dict], fecha: str) -> int:
+    """Hoja de revisión: una fila por oferta con lo capturado y las celdas que llena quien revisa. Devuelve la última
+    fila."""
     ws.title = "Revisión"
     ws["A1"] = f"Muestra de exactitud de precios — captura del {fecha}"
     ws["A1"].font = Font(bold=True, size=14)
@@ -143,6 +149,7 @@ def hoja_revision(ws, filas: list[dict], fecha: str) -> int:
 
 
 def hoja_resumen(ws, tiendas: list[str], ultima: int) -> None:
+    """Hoja de resumen con fórmulas por tienda y en total."""
     r = f"'Revisión'!$B${FILA0}:$B${ultima}"
     col = lambda letra: f"'Revisión'!${letra}${FILA0}:${letra}${ultima}"  # noqa: E731
     ws["A1"] = "Resumen de la revisión (se actualiza al llenar la hoja Revisión)"
@@ -163,13 +170,14 @@ def hoja_resumen(ws, tiendas: list[str], ultima: int) -> None:
     for c, ancho in zip("ABCDEFGHIJK", (12, 9, 10, 10, 9, 10, 9, 10, 10, 11, 11)):
         ws.column_dimensions[c].width = ancho
     n = 4 + len(tiendas) + 2
-    ws.cell(n, 1, "Meta de exactitud de precio: ≥ 80 % (Etapa 1). Con 60 casos, un 90 % tiene un margen "
+    ws.cell(n, 1, "Meta de exactitud de precio: ≥ 80 %. Con 60 casos, un 90 % tiene un margen "
                   "de unos ±8 puntos (95 %).").font = Font(italic=True, color="555555")
     ws.cell(n + 1, 1, "«Revisadas» cuenta las filas con precio de venta anotado.").font = Font(italic=True,
                                                                                                 color="555555")
 
 
 def hoja_categoria(ws, tiendas: list[str]) -> None:
+    """Hoja para anotar cuántos televisores muestra la categoría de cada sitio."""
     ws["A1"] = "Cobertura externa: televisores que muestra la categoría de cada sitio"
     ws["A1"].font = Font(bold=True, size=13)
     _encabezado(ws, 3, ["Tienda", "Televisores en la categoría", "Fecha y hora", "Revisor", "Observación"])
@@ -182,6 +190,7 @@ def hoja_categoria(ws, tiendas: list[str]) -> None:
 
 
 def hoja_instrucciones(ws) -> None:
+    """Hoja con los pasos de la revisión."""
     pasos = [
         "Cómo revisar",
         "1. Revise el mismo día de la captura: los precios cambian y la comparación pierde valor con los días.",
@@ -203,6 +212,7 @@ def hoja_instrucciones(ws) -> None:
 
 
 def escribir(filas: list[dict], destino: Path) -> Path:
+    """Arma el libro completo y lo guarda en el destino."""
     fecha_key = str(filas[0].get("fecha_key", "")) if filas else ""
     fecha = f"{fecha_key[6:]}/{fecha_key[4:6]}/{fecha_key[:4]}" if len(fecha_key) == 8 else fecha_key
     tiendas = list(dict.fromkeys(d["tienda"] for d in filas))
@@ -217,6 +227,7 @@ def escribir(filas: list[dict], destino: Path) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Punto de entrada por consola."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("csv", type=Path, help="muestra_exactitud_<fecha>.csv")
     ap.add_argument("--salida", type=Path, help="por defecto, el mismo nombre con .xlsx")

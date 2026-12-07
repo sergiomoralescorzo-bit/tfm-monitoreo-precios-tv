@@ -1,4 +1,4 @@
-# Captura diaria local (Etapa 2): corre los cinco sitios y genera el informe de la corrida.
+# Captura diaria local: corre los cinco sitios y genera el informe de la corrida.
 #
 # Programarla a las 06:00 con el Programador de tareas de Windows (una sola vez, en PowerShell):
 #   schtasks /Create /TN "TFM Captura diaria" /SC DAILY /ST 06:00 /TR "powershell -NoProfile -ExecutionPolicy Bypass -File `"<ruta>\scripts\captura_diaria.ps1`""

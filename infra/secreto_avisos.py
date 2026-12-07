@@ -20,6 +20,7 @@ API = "2024-03-01"
 
 
 def az(*args: str) -> str:
+    """Ejecuta un comando de la CLI de Azure y devuelve su salida."""
     r = subprocess.run(["az", *args], capture_output=True, text=True, encoding="utf-8", shell=sys.platform == "win32")
     if r.returncode != 0:
         raise SystemExit(f"Falló az {args[:3]}: {r.stderr.strip()[:300]}")

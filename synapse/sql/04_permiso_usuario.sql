@@ -1,4 +1,4 @@
--- Etapa 4. Se ejecuta en `tfm_oro`, una vez por usuario ($(USUARIO) = correo de Entra ID).
+-- Se ejecuta en `tfm_oro`, una vez por usuario ($(USUARIO) = correo de Entra ID).
 -- Lectura de las vistas (Power BI) sin ser administrador de Synapse ni tener permisos sobre el lago:
 -- el usuario usa la credencial con la identidad de Synapse (REFERENCES) para que las vistas lean oro/.
 IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = N'$(USUARIO)')

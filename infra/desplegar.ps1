@@ -1,4 +1,4 @@
-﻿# Despliegue de la Etapa 3 en Azure (Azure for Students, West US).
+﻿# Despliegue del proyecto en Azure (Azure for Students, West US).
 #
 # Requisitos: Azure CLI (`winget install Microsoft.AzureCLI`), Docker Desktop encendido y `az login`.
 # Uso (desde la raíz del proyecto):
@@ -8,7 +8,7 @@
 # Pasos: acr, imagen, imagen-medallon, entorno, job, job-medallon, roles, pool, lago, notificaciones, avisos, synapse, vigilancia.
 # Se pueden repetir sin duplicar recursos.
 # El disparador (06:00 de Colombia: pl_orquestador_diario, que encadena captura y medallón) va en el paso aparte
-# `disparadores`, que no está en la lista por defecto (activos desde el 17-oct-2026; medallón diario desde el 19-oct).
+# `disparadores`, que no está en la lista por defecto.
 # Correos de aviso: -Correos a@dominio,b@dominio o la variable de entorno TFM_CORREOS_AVISO.
 # Notificaciones: la URL del flujo de Teams se pasa en la variable de entorno TFM_TEAMS_WEBHOOK (no se guarda en el repo).
 param(
@@ -26,7 +26,7 @@ param(
     [string]$Acr         = "acrtfmwebscraping",        # nombre global único: si ya existe en otra suscripción, cambiarlo
     [string]$Entorno     = "cae-tfm-webscraping",
     [string]$Job         = "caj-tfm-captura",
-    [string]$JobMedallon = "caj-tfm-medallon",          # Spark local (opción B de la sección 9.2 de la Etapa 3)
+    [string]$JobMedallon = "caj-tfm-medallon",          # Spark local en un contenedor
     [string]$Identidad   = "id-tfm-captura",            # identidad asignada por el usuario del job (AcrPull + lago)
     [string]$Pool        = "sptfm",
     [string]$LogicAppNotificaciones = "la-tfm-notificaciones",   # avisos de fallos (correo y Teams)
@@ -111,7 +111,7 @@ if (Paso "job") {
 
     $existe = az containerapp job show -n $Job -g $Grupo --query name -o tsv 2>$null
     if ($existe) {
-        # 2 vCPU / 4 GiB desde el 18-nov-2026: con 2 GiB, Scrapling (Chromium) agotó la memoria y Azure cortó el job.
+        # 2 vCPU / 4 GiB: con 2 GiB, Scrapling (Chromium) agota la memoria y Azure corta el job.
         AzOk containerapp job update -n $Job -g $Grupo --image $Imagen --cpu 2.0 --memory 4.0Gi -o none
     } else {
         AzOk containerapp job create -n $Job -g $Grupo --environment $Entorno `
@@ -224,7 +224,7 @@ if (Paso "synapse") {
     $reemplazos = @{ "__SUSCRIPCION__" = $suscripcion; "__GRUPO__" = $Grupo; "__JOB__" = $Job; "__JOB_MEDALLON__" = $JobMedallon;
                      "__CUENTA__" = $Cuenta; "__CONTENEDOR__" = $Contenedor; "__POOL__" = $Pool; "__URL_NOTIFICACION__" = $urlAviso }
     # pl_notificar_fallo va primero: las demás la llaman desde su rama de fallo. pl_orquestador_diario va al final:
-    # encadena la captura y el medallón. pl_medallon_synapse usa el pool sptfm: solo con la cuota de Spark (opción A).
+    # encadena la captura y el medallón. pl_medallon_synapse usa el pool sptfm: solo si hay cuota de Spark.
     foreach ($nombre in "pl_notificar_fallo", "pl_captura_diaria", "pl_medallon_diario", "pl_medallon_synapse", "pl_orquestador_diario") {
         $texto = Get-Content -Raw -Encoding UTF8 "$Proyecto\synapse\pipelines\$nombre.json"
         foreach ($k in $reemplazos.Keys) { $texto = $texto.Replace($k, $reemplazos[$k]) }
@@ -261,7 +261,7 @@ if (Paso "vigilancia") {
 
 if (Paso "disparadores") {
     Write-Host "== Disparadores de Synapse (se crean y se inician)" -ForegroundColor Cyan
-    # Desde el 19-oct un solo disparador inicia pl_orquestador_diario (captura -> medallón). Se retiran los anteriores.
+    # Un solo disparador inicia pl_orquestador_diario (captura -> medallón). Se retiran los de versiones anteriores.
     foreach ($viejo in "tr_captura_diaria", "tr_medallon_semanal") {
         $ya = az synapse trigger show --workspace-name $Synapse --name $viejo --query "properties.runtimeState" -o tsv 2>$null
         if ($ya) {

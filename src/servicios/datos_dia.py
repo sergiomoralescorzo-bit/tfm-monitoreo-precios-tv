@@ -12,11 +12,14 @@ from src.servicios.avisos import NOMBRES
 
 
 def _fecha_iso(fecha_key: int) -> str:
+    """Clave AAAAMMDD como texto AAAA-MM-DD."""
     s = str(fecha_key)
     return f"{s[:4]}-{s[4:6]}-{s[6:]}"
 
 
 def leer(spark: SparkSession, base: str, fecha_key: int | None = None) -> dict:
+    """Datos del día (por defecto, el último con datos): eventos, ofertas con existencias, brecha media,
+    detector por cadena y estado de las ejecuciones."""
     r = Rutas(base)
     leer_ = lambda t: spark.read.format("delta").load(r.oro(t))  # noqa: E731
     fact = leer_("hechos/fact_precio_diario")
@@ -55,6 +58,7 @@ def leer(spark: SparkSession, base: str, fecha_key: int | None = None) -> dict:
         pass
 
     def fila(x):
+        """Fila de Spark como diccionario con las fechas en texto ISO."""
         d = x.asDict()
         for k, v in list(d.items()):
             if hasattr(v, "isoformat"):

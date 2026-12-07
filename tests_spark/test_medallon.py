@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Pruebas del medallón (Etapa 3) con Spark 3.4 + Delta 2.4, en Docker (ver Dockerfile de esta carpeta).
+"""Medallón con Spark 3.4 + Delta 2.4, en Docker (ver Dockerfile de esta carpeta).
 
 1. Datos sintéticos: deduplicación, última captura del día, emparejamiento y brecha entre cadenas.
-2. Datos reales de data/ (corridas del 13-oct): el emparejamiento debe coincidir con el informe de la
-   Etapa 2 (87,2 % de 735 ofertas) y la conformidad debe ser incremental.
+2. Datos reales de data/ (primera captura completa): el emparejamiento debe coincidir con el informe de
+   captura de ese día (87,2 % de 735 ofertas). Sin data/ la prueba se omite.
 """
 import csv
 import shutil
@@ -25,6 +25,7 @@ MAESTRO = DATOS / "maestro" / "maestro_televisores.csv"
 
 @pytest.fixture(scope="session")
 def spark():
+    """Sesión local de Spark con Delta, compartida por todas las pruebas."""
     constructor = (SparkSession.builder.master("local[2]").appName("pruebas-medallon")
                    .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
                    .config("spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog")
@@ -37,6 +38,7 @@ def spark():
 
 
 def leer(spark, ruta):
+    """Tabla Delta de la ruta."""
     return spark.read.format("delta").load(ruta)
 
 
@@ -51,6 +53,7 @@ EAN = "8806095465937"          # GTIN válido (Samsung)
 
 def oferta(id_, hora, sitio, sku, precio, ean=EAN, titulo="Televisor Samsung 55 pulgadas QLED 4K UN55U8000F",
            referencia="UN55U8000F", en_alcance="True"):
+    """Fila de captura de ejemplo, por defecto un Samsung de 55 pulgadas en alcance."""
     fecha = f"{id_[:4]}-{id_[4:6]}-{id_[6:8]}"
     return {"id_ejecucion": id_, "fecha_captura_utc": f"{fecha}T{hora}:00.000000Z",
             "fecha_captura_col": f"{fecha}T{hora}:00.000000-05:00", "cadena": sitio, "sitio": sitio,
@@ -64,6 +67,7 @@ def oferta(id_, hora, sitio, sku, precio, ean=EAN, titulo="Televisor Samsung 55 
 
 
 def escribir(ruta: Path, filas: list[dict], bom: bool = True):
+    """Escribe un CSV con punto y coma, con BOM como lo dejan los extractores."""
     ruta.parent.mkdir(parents=True, exist_ok=True)
     with open(ruta, "w", newline="", encoding="utf-8-sig" if bom else "utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(filas[0]), delimiter=";")
@@ -72,12 +76,14 @@ def escribir(ruta: Path, filas: list[dict], bom: bool = True):
 
 
 def capturas(raiz: Path, sitio: str, id_: str, filas: list[dict]):
+    """Escribe un CSV de capturas de un sitio en su ruta del lago."""
     fecha = f"{id_[:4]}-{id_[4:6]}-{id_[6:8]}"
     escribir(raiz / lago.ruta_en_lago(f"capturas/{sitio}/fecha={fecha}/{id_}.csv"), filas)
 
 
 @pytest.fixture
 def lago_sintetico(tmp_path):
+    """Lago con dos corridas del mismo día en Jumbo y Éxito, el maestro y sus ejecuciones."""
     t1, t2 = "20261014T060000_aaaaaa", "20261014T180000_bbbbbb"
     capturas(tmp_path, "jumbo", t1, [
         oferta(t1, "06:05", "jumbo", "J1", "2500000"),
@@ -104,6 +110,8 @@ def lago_sintetico(tmp_path):
 
 
 def test_medallon_sintetico(spark, lago_sintetico):
+    """Medallón completo sobre datos sintéticos: conformidad, plata, oro, atípicos, revisión manual y carga
+    incremental."""
     base = lago_sintetico.as_posix()
     r = Rutas(base)
     resumen = semanal.ejecutar(spark, base)
@@ -132,7 +140,7 @@ def test_medallon_sintetico(spark, lago_sintetico):
     jumbo = fact.filter("tienda_key = 3").first()
     assert jumbo["precio_venta"] == 2400000 and jumbo["fecha_key"] == 20261014
     assert fact.select("producto_key").distinct().count() == 1      # los tres son el mismo GTIN
-    # Precios atípicos (Etapa 6): columna en plata y en oro; estos precios son normales.
+    # Precios atípicos: columna en plata y en oro; estos precios son normales.
     assert "motivos_atipico" in ofertas.columns
     assert fact.filter("motivos_atipico IS NOT NULL").count() == 0
 
@@ -146,7 +154,7 @@ def test_medallon_sintetico(spark, lago_sintetico):
     assert (cal["nombre_dia"], cal["dia_semana"], cal["nombre_mes"]) == ("miércoles", 3, "octubre")
     assert leer(spark, r.oro("hechos/fact_ejecucion")).first()["duracion_s"] == 180.0
 
-    # Revisión manual: el equipo rechaza el emparejamiento por referencia de Alkosto.
+    # Revisión manual: se rechaza el emparejamiento por referencia de Alkosto.
     escribir(lago_sintetico / "bronce/aterrizaje/revision/decisiones.csv", [
         {"sitio": "alkosto", "sku_tienda": "A1", "gtin14": "", "decision": "rechazar",
          "revisado_por": "equipo", "fecha_revision": "2026-10-15", "comentario": "otro modelo"}])
@@ -163,6 +171,7 @@ def test_medallon_sintetico(spark, lago_sintetico):
 
 @pytest.fixture(scope="module")
 def lago_real(tmp_path_factory):
+    """Lago armado con las capturas guardadas en data/. Si no están, la prueba se omite."""
     capturas = sorted((DATOS / "capturas").glob("*/fecha=*/*.csv"))
     if not capturas or not MAESTRO.exists():
         pytest.skip("sin datos locales en data/")
@@ -178,14 +187,15 @@ def lago_real(tmp_path_factory):
 
 
 def test_medallon_datos_reales(spark, lago_real):
+    """Con datos reales, el emparejamiento coincide con el informe de captura y oro es consistente."""
     base = lago_real.as_posix()
     r = Rutas(base)
     semanal.ejecutar(spark, base)
 
     calidad = leer(spark, r.oro("kpis/kpi_calidad_captura")).filter("fecha_key = 20261013")
     total = calidad.agg(F.sum("ofertas_con_stock").alias("n"), F.sum("emparejadas").alias("e")).first()
-    print(f"\nEmparejamiento 13-oct: {total['e']}/{total['n']} = {total['e'] / total['n']:.1%}")
-    assert total["n"] == 735                                    # informe de la Etapa 2
+    print(f"\nEmparejamiento del primer día: {total['e']}/{total['n']} = {total['e'] / total['n']:.1%}")
+    assert total["n"] == 735                                    # informe de captura de ese día
     assert round(total["e"] / total["n"], 3) == 0.872
     assert calidad.filter("completitud_pct < 0.9").count() == 0
 
@@ -201,7 +211,7 @@ def test_medallon_datos_reales(spark, lago_real):
     assert leer(spark, r.oro("hechos/fact_ejecucion")).count() > 0
 
 
-# --------------------------------------------------------------------------- job de medallón (opción B)
+# --------------------------------------------------------------------------- contenedor del medallón
 
 def test_job_medallon_ciclo_con_lago(spark, lago_sintetico, tmp_path_factory):
     """El job baja, procesa y sube; la segunda corrida usa otra carpeta de trabajo y sigue siendo incremental."""

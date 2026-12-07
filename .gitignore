@@ -15,17 +15,11 @@ data/
 **/.pbi/localSettings.json
 **/.pbi/cache.abf
 
-# Documentos internos del equipo (bitácora de desarrollo, revisiones y consultas al director)
-BITACORA.md
-docs/R1_*.md
-docs/R2_*.md
-docs/Propuesta_*.md
-
 # Archivos temporales de Office y del sistema
 ~$*
 *.tmp
 Thumbs.db
 desktop.ini
 
-# Documentación técnica por etapa: queda en local, la explica la memoria del TFM
+# Documentos de trabajo locales
 docs/

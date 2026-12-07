@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Métricas de validación (Etapa 6; Etapa 1, sección 10) sobre plata y oro del lago.
+"""Métricas de validación (fase 6 de la metodología) sobre plata y oro del lago.
 
 Dos pasos, porque el entorno local (Python 3.14) no tiene Spark y la imagen del medallón no tiene az login:
 
@@ -11,19 +11,19 @@ Dos pasos, porque el entorno local (Python 3.14) no tiene Spark y la imagen del 
                     <imagen tfm-medallon> -m src.validacion.metricas calcular --lago /lago \
                     --salida /app/data/validacion [--muestra 12] [--hasta 20261130]
 
-Métricas automáticas (las metas son las de la Etapa 1):
+Métricas automáticas, con sus metas:
     completitud      registros con identificador, precio, título y fecha / registros con datos  ≥ 90 %
     cobertura        fichas con datos / (fichas descubiertas − retiradas)                         ≥ 90 %
-    emparejamiento   (a) ofertas emparejadas / ofertas con stock (definición de la Etapa 2)
+    emparejamiento   (a) ofertas emparejadas / ofertas con stock (definición del informe de captura)
                      (b) productos en ≥2 cadenas / (esos + productos que la regla no unió)       ≥ 80 %
     identificación   hipótesis 1, en censo y automática: unidos consistentes en marca, pulgadas y
                      referencia / (unidos + productos que una búsqueda sin GTIN halla sin unir)   ≥ 80 %
     precisión        unidos consistentes / unidos                                                ≥ 80 %
                      (las dos, también tras la revisión: un unido con el mismo GTIN válido es correcto)
-    tiempo           duración de pl_orquestador_diario, captura + medallón (meta del 19-nov)    < 150 min
+    tiempo           duración de pl_orquestador_diario, captura + medallón (RNF-01)            < 150 min
     duplicados y trazabilidad (RNF-04 y RNF-05)
     precios atípicos (control de calidad, ver src/validacion/reglas.py)
-La exactitud de precio y la reducción de esfuerzo se miden con el equipo: `--muestra N` deja una muestra
+La exactitud de precio y la reducción de esfuerzo se miden a mano: `--muestra N` deja una muestra
 aleatoria de N ofertas por tienda del último día, para contrastarla a mano con el sitio.
 """
 import argparse
@@ -39,10 +39,10 @@ from src.validacion import reglas
 
 log = logging.getLogger("validacion")
 
-# La transformación se llamó pl_medallon_semanal hasta el 6-nov-2026 (corre a diario desde el 19-oct).
-# Se aceptan los dos nombres para que el tiempo de proceso cubra toda la serie.
+# La canalización del medallón tuvo antes el nombre pl_medallon_semanal. Se aceptan los dos nombres para
+# que el tiempo de proceso cubra toda la serie.
 PIPELINES_MEDALLON = ("pl_medallon_diario", "pl_medallon_semanal")
-ORQUESTADOR = "pl_orquestador_diario"   # encadena captura y medallón desde el 20-oct-2026
+ORQUESTADOR = "pl_orquestador_diario"   # encadena captura y medallón
 
 CAPAS = ["plata", "oro"]
 EVIDENCIA = "validacion/rutas_bronce.txt"
@@ -103,21 +103,24 @@ def pipelines_synapse(espacio: str = "syn-tfm-webscraping", desde: str = "2026-1
 # --------------------------------------------------------------------------- paso 2: calcular (Spark)
 
 def _filas(df) -> list[dict]:
+    """Filas de un DataFrame como lista de diccionarios."""
     return [r.asDict() for r in df.collect()]
 
 
 def _pct(a, b):
+    """Proporción a/b con cuatro decimales, o None si b es cero."""
     return round(a / b, 4) if b else None
 
 
 def ultima_corrida(ofertas):
-    """Ofertas de la última corrida de cada sitio y día (como el informe de la Etapa 2 y oro)."""
+    """Ofertas de la última corrida de cada sitio y día (como el informe de captura y oro)."""
     from pyspark.sql import functions as F
     ultima = ofertas.groupBy("sitio", "fecha_col").agg(F.max("id_ejecucion").alias("id_ejecucion"))
     return ofertas.join(ultima, ["sitio", "fecha_col", "id_ejecucion"])
 
 
 def completitud(ofertas) -> list[dict]:
+    """Completitud por día y sitio sobre la última corrida: registros con identificador, precio, título y fecha."""
     from pyspark.sql import functions as F
     con_datos = ultima_corrida(ofertas).filter(F.col("estado_extraccion").isin("OK", "SIN_STOCK"))
     completo = F.col("completo") & F.col("fecha_captura_utc").isNotNull()
@@ -219,6 +222,7 @@ def atipicos(fact, tiendas, productos) -> list[dict]:
 
 
 def control_hechos(fact, evidencia: set[str]) -> dict:
+    """Duplicados y trazabilidad de fact_precio_diario: filas repetidas y rutas de evidencia que existen en el lago."""
     from pyspark.sql import functions as F
     total = fact.count()
     distintos = fact.select("fecha_key", "producto_key", "tienda_key").distinct().count()
@@ -232,6 +236,7 @@ def control_hechos(fact, evidencia: set[str]) -> dict:
 
 
 def muestra_exactitud(fact, tiendas, productos, por_tienda: int) -> list[dict]:
+    """Muestra estratificada de ofertas con existencias del último día, para contrastar a mano con cada sitio."""
     from pyspark.sql import functions as F
     ultimo = fact.agg(F.max("fecha_key")).first()[0]
     filas = _filas(fact.filter((F.col("fecha_key") == ultimo) & F.col("disponible"))
@@ -291,7 +296,9 @@ def calcular(spark, raiz: Path, muestra: int = 0, hasta: int | None = None) -> d
 # --------------------------------------------------------------------------- informe
 
 def _tabla(filas: list[dict], columnas: list[str]) -> str:
+    """Tabla en Markdown. Las proporciones se muestran como porcentaje."""
     def celda(c, v):
+        """Texto de una celda."""
         if v is None:
             return ""
         if isinstance(v, float) and (c.startswith("pct") or c == "valor"):   # proporciones -> porcentaje
@@ -303,6 +310,7 @@ def _tabla(filas: list[dict], columnas: list[str]) -> str:
 
 
 def _total(filas: list[dict], num: str, den: str):
+    """Proporción total sumando numerador y denominador de todas las filas."""
     return _pct(sum(f[num] or 0 for f in filas), sum(f[den] or 0 for f in filas))
 
 
@@ -329,7 +337,7 @@ def resumen_metas(r: dict) -> list[dict]:
          _pct(sum(e["en_2_o_mas_cadenas"] for e in empar), sum(e["en_2_o_mas_cadenas"] + e["no_unidos"] for e in empar)),
          METAS["emparejamiento"]),
     ]
-    if empar and "unidos" in empar[0]:   # hipótesis 1 (memoria v8)
+    if empar and "unidos" in empar[0]:   # hipótesis 1
         correctos = sum(e["unidos_consistentes"] for e in empar)
         filas += [
             ("Identificación correcta (H1)",
@@ -360,6 +368,7 @@ def resumen_metas(r: dict) -> list[dict]:
 
 
 def informe(r: dict) -> str:
+    """Informe en Markdown con el resumen frente a las metas y el detalle de cada métrica."""
     h = r["hechos"]
     conteo = defaultdict(int)
     for a in r["atipicos"]:
@@ -368,7 +377,7 @@ def informe(r: dict) -> str:
     partes = [
         f"# Validación — datos del {h['primer_dia']} al {h['ultimo_dia']} ({h['dias']} días)",
         f"Generado el {datetime.now().strftime('%Y-%m-%d %H:%M')} con `python -m src.validacion.metricas`.",
-        "## Resumen frente a las metas (Etapa 1, sección 10)",
+        "## Resumen frente a las metas",
         _tabla(resumen_metas(r), ["metrica", "valor", "meta", "cumple"]),
         "## Completitud por sitio y día (última corrida)",
         _tabla(r["completitud"], ["fecha", "sitio", "registros", "completos", "pct"]),
@@ -410,6 +419,7 @@ def informe(r: dict) -> str:
 
 
 def escribir_csv(ruta: Path, filas: list[dict]) -> None:
+    """CSV con BOM y separador ; para abrirlo en Excel."""
     ruta.parent.mkdir(parents=True, exist_ok=True)
     with open(ruta, "w", newline="", encoding="utf-8-sig") as f:   # BOM y ';' para abrirlo en Excel
         if not filas:
@@ -420,6 +430,7 @@ def escribir_csv(ruta: Path, filas: list[dict]) -> None:
 
 
 def guardar(r: dict, salida: Path) -> Path:
+    """Escribe metricas.json, los CSV de detalle, la muestra y el informe en la carpeta de salida."""
     salida = Path(salida)
     salida.mkdir(parents=True, exist_ok=True)
     (salida / "metricas.json").write_text(json.dumps(r, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
@@ -434,6 +445,7 @@ def guardar(r: dict, salida: Path) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Punto de entrada por consola: bajar la copia del lago o calcular las métricas."""
     from src.medallon.rutas import SITIOS
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("accion", choices=["bajar", "calcular"])

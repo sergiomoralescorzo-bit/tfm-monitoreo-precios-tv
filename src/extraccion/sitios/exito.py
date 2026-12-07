@@ -84,6 +84,8 @@ async def descubrir(base: str, listados: list[str], parametro: str, max_paginas:
 
 
 def parsear_ficha(html: str, url: str, ctx: Contexto, ruta_bronze: str | None) -> RegistroCaptura:
+    """Registro de una ficha de Éxito a partir de __NEXT_DATA__. Toma la oferta de Éxito si tiene precio y, si no, la
+    del vendedor por defecto."""
     m = _NEXT_DATA.search(html)
     if not m:
         return registro(ctx, url, EstadoExtraccion.ERROR_PARSEO, ruta_bronze, mensaje="Sin __NEXT_DATA__")

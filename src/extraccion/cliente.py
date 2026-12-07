@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """Cliente HTTP de un sitio: respeta robots.txt, una petición a la vez, pausa mínima y reintentos.
 
-Política de captura responsable (Etapa 1, sección 2): si el sitio responde 403/429 de forma
+Política de captura responsable: si el sitio responde 403/429 de forma
 repetida, se detiene la captura de ese sitio y se registra BLOQUEADO; no se intenta esquivarlo.
 Un desafío de verificación (Cloudflare marca la respuesta con `cf-mitigated: challenge`) detiene
-el sitio con la primera respuesta: reintentar no lo resuelve y solo suma peticiones (Éxito, 12-nov-2026).
+el sitio con la primera respuesta: reintentar no lo resuelve y solo suma peticiones.
 """
 import asyncio
 import logging
@@ -24,7 +24,7 @@ class SitioBloqueado(Exception):
 
 class DesafioVerificacion(SitioBloqueado):
     """El sitio pide una verificación de navegador (desafío de Cloudflare). Un cliente HTTP no la
-    supera y no se intenta: la corrida programada omite el sitio (ver src/extraccion/asistido.py)."""
+    supera y no se intenta: la corrida diaria omite el sitio (ver src/extraccion/asistido.py)."""
 
 
 def es_desafio(estado: int, cabeceras) -> bool:
@@ -38,6 +38,7 @@ class ProhibidoPorRobots(Exception):
 
 @dataclass
 class Respuesta:
+    """Respuesta ya recibida, con el texto decodificado y los bytes originales."""
     url: str            # URL final, tras redirecciones
     estado: int
     texto: str
@@ -45,8 +46,10 @@ class Respuesta:
 
 
 class ClienteSitio:
+    """Cliente de un sitio. Serializa las peticiones, respeta la pausa mínima y valida cada URL contra robots.txt."""
     def __init__(self, base: str, user_agent: str, pausa: float = 1.5, reintentos: int = 3,
                  timeout: float = 30, max_bloqueos: int = 3, transporte=None):
+        """Configura el cliente con el User-Agent del proyecto. Las redirecciones se siguen a mano para validarlas."""
         self.base = base.rstrip("/")
         self.user_agent = user_agent
         self.pausa = pausa
@@ -67,24 +70,31 @@ class ClienteSitio:
         )
 
     async def __aenter__(self):
+        """Permite usar el cliente con async with."""
         return self
 
     async def __aexit__(self, *exc):
+        """Cierra la conexión HTTP."""
         await self._http.aclose()
 
     async def cargar_robots(self) -> None:
+        """Descarga robots.txt. Si no existe, no hay restricciones."""
         r = await self._pedir(self.base + "/robots.txt", verificar_robots=False)
         self.robots = ReglasRobots(r.texto if r.estado == 200 else "", self.user_agent)
 
     def permite(self, url: str) -> bool:
+        """Indica si robots.txt permite la URL."""
         return self.robots is None or self.robots.permite(url)
 
     async def get(self, url: str) -> Respuesta:
+        """GET a una URL absoluta o relativa a la base del sitio."""
         if url.startswith("/"):
             url = self.base + url
         return await self._pedir(url)
 
     async def _pedir(self, url: str, verificar_robots: bool = True) -> Respuesta:
+        """GET con pausa y reintentos. Los errores de red y 5xx se reintentan con espera creciente, los 403/429
+        repetidos detienen el sitio y un desafío lo detiene de inmediato."""
         if verificar_robots and not self.permite(url):
             raise ProhibidoPorRobots(url)
         async with self._lock:

@@ -7,7 +7,7 @@ Uso:
     python -m src.extraccion.informe --id 20261013T223816_ac564b
 
 Escribe informes/informe_{fecha o id}.md bajo la raíz de datos y lo imprime.
-Es una medición preliminar: el emparejamiento definitivo se hace en Silver (Etapa 3).
+Es una medición preliminar: el emparejamiento definitivo se hace en la capa plata.
 """
 import argparse
 import glob
@@ -52,6 +52,7 @@ def cargar_capturas(raiz: Path, id_ejecucion: str | None = None, fecha: str | No
 
 
 def tabla_md(df: pd.DataFrame) -> str:
+    """Tabla de pandas en formato Markdown."""
     cols = [str(c) for c in df.columns]
     filas = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
     for _, r in df.iterrows():
@@ -60,6 +61,7 @@ def tabla_md(df: pd.DataFrame) -> str:
 
 
 def construir(df: pd.DataFrame, maestro: pd.DataFrame) -> str:
+    """Arma el informe: estados por sitio, alcance y completitud, y emparejamiento preliminar entre cadenas."""
     corridas = ", ".join(sorted(df["id_ejecucion"].unique()))
     # 1. Estados por sitio
     estados = df.pivot_table(index="sitio", columns="estado_extraccion", values="url", aggfunc="count", fill_value=0)
@@ -126,6 +128,7 @@ def construir(df: pd.DataFrame, maestro: pd.DataFrame) -> str:
 
 
 def main(argv=None) -> None:
+    """Punto de entrada por consola. Guarda el informe en la raíz de datos y lo imprime."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--id", help="una corrida concreta (id_ejecucion)")
     ap.add_argument("--fecha", help="AAAA-MM-DD; por defecto la más reciente (última corrida de cada sitio)")

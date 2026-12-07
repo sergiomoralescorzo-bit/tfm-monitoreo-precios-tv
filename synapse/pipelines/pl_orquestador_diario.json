@@ -1,7 +1,7 @@
 {
   "name": "pl_orquestador_diario",
   "properties": {
-    "description": "Secuencia diaria (decisión del equipo, 19-oct-2026): captura y luego medallón. Desde el 12-nov-2026 el medallón corre aunque la captura falle. Desde el 19-nov-2026 (decisión del grupo) cada etapa se reintenta hasta 2 veces, 20 minutos después de cada fallo: la captura solo repite los sitios que no tienen una ejecución EXITOSA o PARCIAL ese día (src/nube/tarea.py). Cada intento fallido avisa por pl_notificar_fallo. 'Resultado final' deja esta pipeline en Failed si la captura o el medallón siguen fallando después del último intento.",
+    "description": "Secuencia diaria: captura y luego medallón. El medallón corre aunque la captura falle. Cada etapa se reintenta hasta 2 veces, 20 minutos después de cada fallo: la captura solo repite los sitios que no tienen una ejecución EXITOSA o PARCIAL ese día (src/nube/tarea.py). Cada intento fallido avisa por pl_notificar_fallo. 'Resultado final' deja esta pipeline en Failed si la captura o el medallón siguen fallando después del último intento.",
     "variables": {
       "intentos_captura": { "type": "Array", "defaultValue": [] },
       "captura_ok": { "type": "Boolean", "defaultValue": false },

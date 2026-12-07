@@ -6,14 +6,14 @@ Uso:
     python -m src.extraccion.ejecutar --modo seguimiento    # solo fichas ya descubiertas
     python -m src.extraccion.ejecutar --sitios jumbo,exito --limite 20
 
-Modos (Etapa 1, sección 5):
+Modos:
     completo     descubre las fichas de televisores (sitemap o listado) y captura todas.
     seguimiento  captura las fichas del último descubrimiento (si no hay, descubre).
 
 Salidas, bajo la raíz de datos (config `almacenamiento.raiz_datos` o variable TFM_DATOS):
     bronze/{sitio}/fecha=AAAA-MM-DD/{id_ejecucion}/...       respuestas crudas (.gz)
-    capturas/{sitio}/fecha=AAAA-MM-DD/{id_ejecucion}.csv     registros de captura (sección 4.1)
-    ejecuciones/ejecuciones.csv                              registro de ejecuciones (sección 4.2)
+    capturas/{sitio}/fecha=AAAA-MM-DD/{id_ejecucion}.csv     registros de captura
+    ejecuciones/ejecuciones.csv                              registro de ejecuciones
     estado/objetivos_{sitio}.csv                             fichas descubiertas (para el seguimiento)
 """
 import argparse
@@ -42,9 +42,11 @@ RAIZ_PROYECTO = Path(__file__).resolve().parents[2]
 CONFIG = RAIZ_PROYECTO / "config" / "fuentes.yaml"
 METODOS = {"sap_commerce": "http_html", "vtex": "http_json", "exito": "navegador+http_html"}
 
+log = logging.getLogger("extraccion")
+
 
 def usa_scrapling(fuente: dict) -> bool:
-    """Motor alternativo de Éxito desde el 16-nov-2026 (`motor: scrapling` en fuentes.yaml)."""
+    """Indica si el sitio usa Scrapling como motor (`motor: scrapling` en fuentes.yaml)."""
     return fuente.get("motor") == "scrapling"
 
 
@@ -58,17 +60,18 @@ def rotar(objetivos: list, dia: int) -> list:
 
 
 def metodo(fuente: dict) -> str:
+    """Nombre del método de captura que queda en cada registro."""
     return scrapling_exito.METODO if usa_scrapling(fuente) else METODOS[fuente["tipo"]]
-
-log = logging.getLogger("extraccion")
 
 
 def cargar_config(ruta: Path = CONFIG) -> dict:
+    """Lee config/fuentes.yaml."""
     with open(ruta, encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
 def raiz_datos(config: dict, argumento: str | None = None) -> Path:
+    """Carpeta raíz de datos: el argumento, la variable TFM_DATOS o la configuración, en ese orden."""
     valor = argumento or os.environ.get("TFM_DATOS") or config["almacenamiento"]["raiz_datos"]
     ruta = Path(valor)
     return ruta if ruta.is_absolute() else RAIZ_PROYECTO / ruta
@@ -77,6 +80,7 @@ def raiz_datos(config: dict, argumento: str | None = None) -> Path:
 # --------------------------------------------------------------------------- estado
 
 def guardar_objetivos(raiz: Path, sitio: str, objetivos: list[Objetivo]) -> None:
+    """Guarda las fichas descubiertas para las corridas de seguimiento."""
     ruta = raiz / "estado" / f"objetivos_{sitio}.csv"
     ruta.parent.mkdir(parents=True, exist_ok=True)
     with open(ruta, "w", newline="", encoding="utf-8") as f:
@@ -86,6 +90,7 @@ def guardar_objetivos(raiz: Path, sitio: str, objetivos: list[Objetivo]) -> None
 
 
 def leer_objetivos(raiz: Path, sitio: str) -> list[Objetivo] | None:
+    """Fichas del último descubrimiento del sitio, o None si nunca se descubrió."""
     ruta = raiz / "estado" / f"objetivos_{sitio}.csv"
     if not ruta.exists():
         return None
@@ -105,6 +110,7 @@ def csv_capturas(registros: list[RegistroCaptura]) -> str:
 
 def escribir_capturas(raiz: Path, sitio: str, fecha: str, id_ejecucion: str,
                       registros: list[RegistroCaptura]) -> Path:
+    """Escribe la tabla de productos de la corrida en capturas/{sitio}/fecha=.../."""
     ruta = raiz / "capturas" / sitio / f"fecha={fecha}" / f"{id_ejecucion}.csv"
     ruta.parent.mkdir(parents=True, exist_ok=True)
     ruta.write_text(csv_capturas(registros), encoding="utf-8-sig", newline="")
@@ -112,6 +118,7 @@ def escribir_capturas(raiz: Path, sitio: str, fecha: str, id_ejecucion: str,
 
 
 def anexar_ejecucion(raiz: Path, e: RegistroEjecucion) -> None:
+    """Agrega la ejecución al registro acumulado de ejecuciones."""
     ruta = raiz / "ejecuciones" / "ejecuciones.csv"
     ruta.parent.mkdir(parents=True, exist_ok=True)
     nuevo = not ruta.exists()
@@ -128,6 +135,7 @@ SIN_OBSERVACION = "Sin observación por bloqueo"
 
 
 def mensaje_bloqueo(e: SitioBloqueado, ok: int, etapa: str = "") -> str:
+    """Mensaje de la ejecución cuando un bloqueo o un desafío detiene el sitio."""
     tipo = "desafío de verificación" if isinstance(e, DesafioVerificacion) else "bloqueo"
     previo = f"{SIN_OBSERVACION} ({tipo}{etapa})" if not ok else f"Sitio detenido por {tipo}{etapa}"
     return f"{previo}: {e}"
@@ -137,6 +145,8 @@ def mensaje_bloqueo(e: SitioBloqueado, ok: int, etapa: str = "") -> str:
 
 async def descubrir(clave: str, fuente: dict, cliente: ClienteSitio, comunes: dict,
                     bronze: AlmacenBronze) -> list[Objetivo]:
+    """Fichas de televisores del sitio: por sitemap en SAP Commerce y VTEX, por el listado y las páginas por marca en
+    Éxito."""
     d = fuente["descubrimiento"]
     if fuente["tipo"] == "exito":
         listados = [d["listado"]]
@@ -164,6 +174,7 @@ async def descubrir(clave: str, fuente: dict, cliente: ClienteSitio, comunes: di
 
 
 def url_ficha(fuente: dict, o: Objetivo) -> str:
+    """URL que se pide para un objetivo: la API de catálogo en VTEX o la ficha en los demás."""
     if fuente["tipo"] == "vtex":
         return fuente["ficha"].format(slug=o.clave)
     return o.url or fuente["ficha"].format(ean=o.clave)
@@ -171,6 +182,8 @@ def url_ficha(fuente: dict, o: Objetivo) -> str:
 
 async def capturar(fuente: dict, o: Objetivo, cliente: ClienteSitio, ctx: Contexto,
                    bronze: AlmacenBronze) -> list[RegistroCaptura]:
+    """Pide una ficha, guarda la respuesta en bronce y la convierte en registros. Un bloqueo se propaga para detener
+    el sitio."""
     url = url_ficha(fuente, o)
     try:
         r = await cliente.get(url)
@@ -210,6 +223,8 @@ def parsear_respuesta(tipo: str, texto: str, url: str, ctx: Contexto, ruta: str 
 
 async def ejecutar_sitio(clave: str, fuente: dict, comunes: dict, raiz: Path, id_ejecucion: str,
                          modo: str, limite: int | None) -> tuple[list[RegistroCaptura], RegistroEjecucion]:
+    """Corrida completa de un sitio: descubrimiento o seguimiento, captura con presupuesto de tiempo, clasificación y
+    registro de la ejecución."""
     inicio_utc, inicio_col = ahora()
     fecha = inicio_col.date().isoformat()
     t0 = time.monotonic()
@@ -302,7 +317,9 @@ async def ejecutar(sitios: list[str], modo: str, limite: int | None, datos: str 
     _, col = ahora()
     id_ejecucion = f"{col:%Y%m%dT%H%M%S}_{uuid.uuid4().hex[:6]}"
     log.info("Corrida %s · modo %s · sitios %s · datos en %s", id_ejecucion, modo, ",".join(sitios), raiz)
+
     async def con_aviso(s: str):
+        """Corre un sitio y avisa al terminar."""
         regs, ej = await ejecutar_sitio(s, config["fuentes"][s], config["comunes"], raiz, id_ejecucion, modo, limite)
         if al_terminar:
             try:
@@ -317,6 +334,7 @@ async def ejecutar(sitios: list[str], modo: str, limite: int | None, datos: str 
 
 
 def imprimir_resumen(ejecuciones: list[RegistroEjecucion]) -> None:
+    """Tabla de la corrida en la consola, con el mensaje de los sitios que no terminaron bien."""
     print(f"\n{'sitio':<10}{'estado':<10}{'descub.':>8}{'consult.':>9}{'ok':>6}{'sin_st':>7}"
           f"{'no_enc':>7}{'err':>5}{'bloq':>5}{'alcance':>8}{'seg':>8}")
     for e in ejecuciones:
@@ -329,6 +347,7 @@ def imprimir_resumen(ejecuciones: list[RegistroEjecucion]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Punto de entrada por consola. Devuelve 1 si algún sitio falló por completo."""
     config = cargar_config()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--modo", choices=["completo", "seguimiento"], default="completo")

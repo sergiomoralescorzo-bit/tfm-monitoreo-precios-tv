@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Esquema del registro de captura y del registro de ejecuciones (Etapa 1, secciones 4.1 y 4.2)."""
+"""Esquema del registro de captura y del registro de ejecuciones."""
 from datetime import datetime
 from enum import Enum
 
@@ -18,6 +18,7 @@ class EstadoExtraccion(str, Enum):
 
 
 class EstadoEjecucion(str, Enum):
+    """Resultado de la corrida de un sitio."""
     EXITOSA = "EXITOSA"
     PARCIAL = "PARCIAL"
     FALLIDA = "FALLIDA"
@@ -49,17 +50,18 @@ class RegistroCaptura(BaseModel):
     metodo: str
     ruta_bronze: str | None = None
     mensaje: str | None = None
-    # Clasificación previa al emparejamiento (sección 6 de la Etapa 1).
+    # Clasificación previa al emparejamiento.
     en_alcance: bool | None = None
     motivo_exclusion: str | None = None
 
     @property
     def completo(self) -> bool:
-        """Registro completo: identificador, precio de venta, descripción y fecha (sección 4.1)."""
+        """Registro completo: identificador, precio de venta, descripción y fecha."""
         return bool((self.ean_publicado or self.sku_tienda) and self.precio_venta and self.titulo)
 
 
 class RegistroEjecucion(BaseModel):
+    """Resumen de la corrida de un sitio: tiempos, conteos por estado y resultado."""
     id_ejecucion: str
     sitio: str
     modo: str
