@@ -10,6 +10,8 @@ Dos pasos, porque el entorno local (Python 3.14) no tiene Spark y la imagen del 
                 docker run --rm -v "<proyecto>:/app" -v "<carpeta>:/lago" --entrypoint python \
                     <imagen tfm-medallon> -m src.validacion.metricas calcular --lago /lago \
                     --salida /app/data/validacion [--muestra 12] [--hasta 20261130]
+    3. cifras   (misma imagen): cifras descriptivas de la serie con corte en --hasta (cifras_memoria.json).
+                ... -m src.validacion.metricas cifras --lago /lago --salida /app/data/validacion --hasta 20261130
 
 Métricas automáticas, con sus metas:
     completitud      registros con identificador, precio, título y fecha / registros con datos  ≥ 90 %
@@ -293,6 +295,133 @@ def calcular(spark, raiz: Path, muestra: int = 0, hasta: int | None = None) -> d
     return resultado
 
 
+# --------------------------------------------------------------------------- cifras descriptivas (Spark)
+
+BLACK_FRIDAY = (20261123, 20261129)   # semana del Black Friday
+LINEA_BASE = (20261116, 20261122)     # la semana anterior
+
+
+def _leer(spark, lago: Path, ruta: str):
+    """Tabla Delta de la copia local del lago."""
+    return spark.read.format("delta").load(f"{Path(lago).as_posix()}/{ruta}")
+
+
+def cifras(spark, lago: Path, hasta: int) -> dict:
+    """Cifras descriptivas de la serie con corte en `hasta`: días con datos, ofertas con existencias, estados de
+    ejecución, brecha entre cadenas, cadena más barata, detector por cadena (semana del Black Friday frente a la
+    semana anterior), cambio de precio de los productos comparables y eventos comerciales."""
+    from pyspark.sql import functions as F
+    BF, BASE = BLACK_FRIDAY, LINEA_BASE
+    tiendas = _leer(spark, lago, "oro/dimensiones/dim_tienda")
+    fact = _leer(spark, lago, "oro/hechos/fact_precio_diario").filter(F.col("fecha_key") <= hasta) \
+        .join(F.broadcast(tiendas.select("tienda_key", "sitio", "cadena")), "tienda_key")
+    brecha = _leer(spark, lago, "oro/kpis/kpi_brecha_precio").filter(F.col("fecha_key") <= hasta)
+    ejec = _leer(spark, lago, "oro/hechos/fact_ejecucion").filter(F.col("fecha_key") <= hasta) \
+        .join(F.broadcast(tiendas.select("tienda_key", "sitio")), "tienda_key")
+    out = {"corte": hasta, "bf": BF, "base": BASE}
+
+    # Serie
+    out["dias_con_datos"] = fact.select("fecha_key").distinct().count()
+    out["dias_por_sitio"] = {r["sitio"]: r["n"] for r in _filas(
+        fact.groupBy("sitio").agg(F.countDistinct("fecha_key").alias("n")))}
+    out["filas_fact"] = fact.count()
+    out["productos_distintos"] = fact.select("producto_key").distinct().count()
+    stock_dia = fact.filter("disponible").groupBy("fecha_key").count()
+    out["ofertas_stock_dia"] = _filas(stock_dia.agg(F.avg("count").alias("media"), F.min("count").alias("min"),
+                                                   F.max("count").alias("max")))[0]
+    out["ofertas_stock_dia_por_sitio"] = {r["sitio"]: round(r["m"], 1) for r in _filas(
+        fact.filter("disponible").groupBy("sitio", "fecha_key").count().groupBy("sitio")
+        .agg(F.avg("count").alias("m")))}
+    # Estados de ejecución no exitosos (última por sitio y día)
+    out["ejecuciones_no_exitosas"] = _filas(
+        ejec.filter("estado <> 'EXITOSA'").select("fecha_key", "sitio", "estado", "consultados", "ok",
+                                                  "sin_stock", "errores", "bloqueados", "duracion_s")
+        .orderBy("fecha_key", "sitio"))
+    out["ejecuciones_por_estado"] = {r["estado"]: r["count"] for r in _filas(ejec.groupBy("estado").count())}
+
+    # Brecha entre cadenas
+    surtido = fact.filter("disponible").groupBy("fecha_key").agg(F.countDistinct("producto_key").alias("surtido"))
+    comp = brecha.groupBy("fecha_key").agg(F.count("*").alias("comparables"),
+                                           F.avg("brecha_pct").alias("brecha_media"))
+    d = comp.join(surtido, "fecha_key").withColumn("pct", F.col("comparables") / F.col("surtido"))
+    out["comparables_dia"] = _filas(d.agg(F.min("comparables").alias("min"), F.max("comparables").alias("max"),
+                                         F.avg("comparables").alias("media"), F.min("pct").alias("pct_min"),
+                                         F.max("pct").alias("pct_max"), F.avg("brecha_media").alias("media_de_medias"),
+                                         F.min("brecha_media").alias("media_dia_min"),
+                                         F.max("brecha_media").alias("media_dia_max")))[0]
+    out["comparables_distintos"] = brecha.select("producto_key").distinct().count()
+    out["brecha_filas"] = _filas(brecha.agg(F.count("*").alias("n"), F.avg("brecha_pct").alias("media"),
+                                           F.expr("percentile_approx(brecha_pct, 0.5, 10000)").alias("mediana"),
+                                           F.expr("percentile_approx(brecha_pct, 0.9, 10000)").alias("p90")))[0]
+    tot = brecha.count()
+    out["cadena_mas_barata"] = {r["cadena_mas_barata"]: round(r["count"] / tot, 4) for r in _filas(
+        brecha.groupBy("cadena_mas_barata").count())}
+    out["brecha_por_ncadenas"] = {r["n_cadenas"]: r["count"] for r in _filas(brecha.groupBy("n_cadenas").count())}
+
+    # Detector por cadena y periodo
+    def periodo(rango):
+        """Filtro de fecha_key dentro de un rango (desde, hasta)."""
+        return F.col("fecha_key").between(*rango)
+    evalu = fact.filter("descuento_respaldado IS NOT NULL")
+    for nombre, rango in (("bf", BF), ("base", BASE)):
+        p = fact.filter(periodo(rango))
+        e = evalu.filter(periodo(rango))
+        g = (e.groupBy("cadena").agg(
+                F.count("*").alias("evaluables"),
+                F.avg(F.col("descuento_sin_respaldo").cast("int")).alias("marcadas_pct"),
+                F.sum(F.col("descuento_sin_respaldo").cast("int")).alias("marcadas"),
+                F.avg("descuento_pct").alias("anunciado_medio"),
+                F.avg("descuento_respaldado").alias("respaldado_medio"),
+                F.sum((F.col("descuento_respaldado") >= 0.05).cast("int")).alias("rebaja_real_5"),
+                F.countDistinct(F.when(F.col("descuento_respaldado") >= 0.05,
+                                       F.concat_ws("|", "producto_key", "tienda_key"))).alias("ofertas_rebaja_real")))
+        out[f"detector_{nombre}"] = _filas(g.orderBy("cadena"))
+        out[f"detector_{nombre}_total"] = _filas(e.agg(
+            F.count("*").alias("evaluables"), F.avg(F.col("descuento_sin_respaldo").cast("int")).alias("marcadas_pct"),
+            F.sum(F.col("descuento_sin_respaldo").cast("int")).alias("marcadas"),
+            F.avg("descuento_pct").alias("anunciado_medio"), F.avg("descuento_respaldado").alias("respaldado_medio"),
+            F.sum((F.col("descuento_respaldado") >= 0.05).cast("int")).alias("rebaja_real_5")))[0]
+        # nulos: con stock y descuento anunciado, pero sin 20 días observados
+        nul = p.filter("disponible AND descuento_pct IS NOT NULL AND descuento_respaldado IS NULL")
+        out[f"detector_{nombre}_nulos"] = {r["cadena"]: r["count"] for r in _filas(nul.groupBy("cadena").count())}
+        out[f"detector_{nombre}_ofertas_dia"] = _filas(
+            e.groupBy("fecha_key").agg(F.count("*").alias("evaluables"),
+                                       F.sum(F.col("descuento_sin_respaldo").cast("int")).alias("marcadas"),
+                                       F.sum((F.col("descuento_respaldado") >= 0.05).cast("int")).alias("rebaja5"))
+            .orderBy("fecha_key"))
+    out["detector_primer_dia"] = _filas(evalu.groupBy("fecha_key").agg(
+        F.count("*").alias("evaluables"), F.sum(F.col("descuento_sin_respaldo").cast("int")).alias("marcadas"))
+        .orderBy("fecha_key").limit(3))
+    out["detector_periodo_total"] = _filas(evalu.agg(
+        F.count("*").alias("evaluables"), F.avg(F.col("descuento_sin_respaldo").cast("int")).alias("marcadas_pct"),
+        F.min("fecha_key").alias("desde")))[0]
+
+    # Precio de los comparables: BF frente a base, por producto presente en ambos periodos (precio mínimo)
+    pb = brecha.filter(periodo(BASE)).groupBy("producto_key").agg(F.avg("precio_min").alias("p0"))
+    pf = brecha.filter(periodo(BF)).groupBy("producto_key").agg(F.avg("precio_min").alias("p1"))
+    par = pb.join(pf, "producto_key")
+    out["precio_comparables"] = _filas(par.agg(
+        F.count("*").alias("productos"), F.sum("p0").alias("s0"), F.sum("p1").alias("s1"),
+        F.avg(F.col("p1") / F.col("p0") - 1).alias("cambio_medio"),
+        F.expr("percentile_approx(p1/p0 - 1, 0.5, 10000)").alias("cambio_mediana"),
+        F.sum((F.col("p1") < F.col("p0") * 0.95).cast("int")).alias("bajaron_5"),
+        F.sum((F.col("p1") > F.col("p0") * 1.05).cast("int")).alias("subieron_5")))[0]
+    for nombre, rango in (("bf", BF), ("base", BASE)):
+        out[f"brecha_{nombre}"] = _filas(brecha.filter(periodo(rango)).agg(
+            F.count("*").alias("n"), F.avg("brecha_pct").alias("media"),
+            F.expr("percentile_approx(brecha_pct, 0.5, 10000)").alias("mediana")))[0]
+
+    # Eventos comerciales
+    try:
+        ev = _leer(spark, lago, "oro/hechos/fact_evento_comercial").filter(F.col("fecha_key") <= hasta)
+        out["eventos_por_tipo"] = {r["tipo_evento"]: r["count"] for r in _filas(ev.groupBy("tipo_evento").count())}
+        out["eventos_bf_base"] = {n: {r["tipo_evento"]: r["count"] for r in _filas(
+            ev.filter(periodo(rg)).groupBy("tipo_evento").count())} for n, rg in (("bf", BF), ("base", BASE))}
+    except Exception as exc:  # noqa: BLE001
+        out["eventos_error"] = str(exc)[:300]
+    return out
+
+
 # --------------------------------------------------------------------------- informe
 
 def _tabla(filas: list[dict], columnas: list[str]) -> str:
@@ -445,14 +574,14 @@ def guardar(r: dict, salida: Path) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Punto de entrada por consola: bajar la copia del lago o calcular las métricas."""
+    """Punto de entrada por consola: bajar la copia del lago, calcular las métricas o las cifras descriptivas."""
     from src.medallon.rutas import SITIOS
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("accion", choices=["bajar", "calcular"])
+    ap.add_argument("accion", choices=["bajar", "calcular", "cifras"])
     ap.add_argument("--lago", required=True, help="carpeta con la copia local de plata/ y oro/")
     ap.add_argument("--salida", help="calcular: carpeta del informe (por defecto <lago>/validacion)")
     ap.add_argument("--muestra", type=int, default=0, help="calcular: ofertas por tienda para la muestra de exactitud")
-    ap.add_argument("--hasta", type=int, help="calcular: último día incluido (AAAAMMDD), para un corte fijo")
+    ap.add_argument("--hasta", type=int, help="calcular y cifras: último día incluido (AAAAMMDD), para un corte fijo")
     ap.add_argument("--lago-local", help="bajar: carpeta que reemplaza a ADLS (ensayo sin Azure)")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
@@ -466,11 +595,23 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     from src.nube.tarea_medallon import sesion_spark
     spark = sesion_spark()
+    salida = Path(args.salida or Path(args.lago) / "validacion")
     try:
-        r = calcular(spark, Path(args.lago), args.muestra, args.hasta)
+        if args.accion == "cifras":
+            if not args.hasta:
+                ap.error("cifras necesita --hasta")
+            r = cifras(spark, Path(args.lago), args.hasta)
+        else:
+            r = calcular(spark, Path(args.lago), args.muestra, args.hasta)
     finally:
         spark.stop()
-    ruta = guardar(r, Path(args.salida or Path(args.lago) / "validacion"))
+    if args.accion == "cifras":
+        salida.mkdir(parents=True, exist_ok=True)
+        (salida / "cifras_memoria.json").write_text(json.dumps(r, ensure_ascii=False, indent=1, default=str),
+                                                    encoding="utf-8")
+        print(json.dumps(r, ensure_ascii=False, default=str)[:4000])
+        return 0
+    ruta = guardar(r, salida)
     print(ruta.read_text(encoding="utf-8"))
     return 0
 

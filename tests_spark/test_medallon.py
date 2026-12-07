@@ -6,7 +6,6 @@
    captura de ese día (87,2 % de 735 ofertas). Sin data/ la prueba se omite.
 """
 import csv
-import shutil
 from pathlib import Path
 
 import pytest
@@ -14,7 +13,7 @@ from delta import configure_spark_with_delta_pip
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
-from src.medallon import conformidad, semanal
+from src.medallon import proceso
 from src.medallon.rutas import SITIOS, Rutas
 from src.nube import lago
 
@@ -44,10 +43,6 @@ def leer(spark, ruta):
 
 # --------------------------------------------------------------------------- datos sintéticos
 
-CAMPOS = ["id_ejecucion", "fecha_captura_utc", "fecha_captura_col", "cadena", "sitio", "sku_tienda",
-          "ean_publicado", "gtin14", "titulo", "marca", "pulgadas", "referencia", "url", "vendedor",
-          "es_vendedor_propio", "precio_lista", "precio_venta", "precio_medio_pago", "disponible", "stock",
-          "estado_extraccion", "metodo", "ruta_bronze", "mensaje", "en_alcance", "motivo_exclusion"]
 EAN = "8806095465937"          # GTIN válido (Samsung)
 
 
@@ -114,7 +109,7 @@ def test_medallon_sintetico(spark, lago_sintetico):
     incremental."""
     base = lago_sintetico.as_posix()
     r = Rutas(base)
-    resumen = semanal.ejecutar(spark, base)
+    resumen = proceso.ejecutar(spark, base)
     assert resumen["conformidad"]["jumbo/productos"] == 3
     assert resumen["conformidad"]["jumbo/ejecuciones"] == 1
 
@@ -159,7 +154,7 @@ def test_medallon_sintetico(spark, lago_sintetico):
         {"sitio": "alkosto", "sku_tienda": "A1", "gtin14": "", "decision": "rechazar",
          "revisado_por": "equipo", "fecha_revision": "2026-10-15", "comentario": "otro modelo"}])
     # Incremental: la segunda corrida no vuelve a cargar los mismos archivos.
-    assert semanal.ejecutar(spark, base)["conformidad"]["jumbo/productos"] == 0
+    assert proceso.ejecutar(spark, base)["conformidad"]["jumbo/productos"] == 0
     assert leer(spark, r.conformidad("jumbo", "productos")).count() == 3
     alkosto = leer(spark, r.plata("precios/ofertas")).filter("sitio = 'alkosto'").first()
     assert (alkosto["metodo_emparejamiento"], alkosto["estado_revision"], alkosto["producto_key"]) == \
@@ -190,7 +185,7 @@ def test_medallon_datos_reales(spark, lago_real):
     """Con datos reales, el emparejamiento coincide con el informe de captura y oro es consistente."""
     base = lago_real.as_posix()
     r = Rutas(base)
-    semanal.ejecutar(spark, base)
+    proceso.ejecutar(spark, base)
 
     calidad = leer(spark, r.oro("kpis/kpi_calidad_captura")).filter("fecha_key = 20261013")
     total = calidad.agg(F.sum("ofertas_con_stock").alias("n"), F.sum("emparejadas").alias("e")).first()
@@ -242,8 +237,18 @@ def test_plata_usa_la_ultima_version_reprocesada(spark, lago_sintetico):
     escribir(crudo.with_name(crudo.stem + "_r1.csv"), [oferta(t1, "06:10", "exito", "E1", "1900000")])
     base = lago_sintetico.as_posix()
     r = Rutas(base)
-    semanal.ejecutar(spark, base)
+    proceso.ejecutar(spark, base)
     assert leer(spark, r.conformidad("exito", "productos")).count() == 2
     exito = leer(spark, r.plata("precios/ofertas")).filter("sitio = 'exito'")
     assert exito.count() == 1 and exito.first()["precio_venta"] == 1900000
     assert leer(spark, r.oro("kpis/kpi_brecha_precio")).first()["precio_min"] == 1900000
+
+
+def test_cifras_descriptivas(spark, lago_sintetico):
+    """Las cifras descriptivas de la validación se calculan sobre oro con un corte de fecha."""
+    from src.validacion import metricas
+    proceso.ejecutar(spark, lago_sintetico.as_posix())
+    c = metricas.cifras(spark, lago_sintetico, 20261130)
+    assert c["dias_con_datos"] == 1 and c["filas_fact"] == 3
+    assert c["brecha_filas"]["n"] == 1 and c["cadena_mas_barata"] == {"Grupo Éxito": 1.0}
+    assert metricas.cifras(spark, lago_sintetico, 20261013)["filas_fact"] == 0

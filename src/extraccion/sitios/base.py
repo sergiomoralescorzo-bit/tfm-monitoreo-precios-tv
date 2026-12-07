@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Piezas comunes a los extractores: contexto de la corrida, objetivos y construcción de registros."""
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -26,7 +26,6 @@ class Objetivo:
     """Ficha a capturar: `clave` es el EAN (SAP), el slug (VTEX) o la URL (Éxito)."""
     clave: str
     url: str
-    extra: dict = field(default_factory=dict)
 
 
 def ahora() -> tuple[datetime, datetime]:

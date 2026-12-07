@@ -18,9 +18,6 @@ almacenamiento:
   # (recomendado: una carpeta fuera de OneDrive, porque Bronze crece ~100 MB por día).
   raiz_datos: data
 
-# Título o slug que identifica un televisor (se aplica a URLs del sitemap y a títulos).
-patron_televisor: '(?i)(^|[/\-\s])(tv|televisor|televisores|smart[\s\-]?tv)([/\-\s]|$)'
-
 fuentes:
   alkosto:
     cadena: Alkosto/Ktronix

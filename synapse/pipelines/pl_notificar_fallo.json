@@ -1,7 +1,7 @@
 {
   "name": "pl_notificar_fallo",
   "properties": {
-    "description": "Avisa por correo y Teams (Logic App la-tfm-notificaciones) que una pipeline falló. La llaman pl_captura_diaria, pl_medallon_diario y pl_medallon_synapse desde la rama de fallo de cada actividad. El error viaja en base64 para que comillas y saltos de línea no rompan el JSON.",
+    "description": "Avisa por correo y Teams (Logic App la-tfm-notificaciones) que una pipeline falló. La llaman pl_captura_diaria y pl_medallon_diario desde la rama de fallo de cada actividad. El error viaja en base64 para que comillas y saltos de línea no rompan el JSON.",
     "parameters": {
       "pipeline": { "type": "String" },
       "ejecucion": { "type": "String" },

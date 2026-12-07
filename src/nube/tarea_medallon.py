@@ -6,7 +6,7 @@ Spark corre en modo local dentro del contenedor, con el mismo código de `src/me
     1. baja del lago lo que Spark lee: de `bronce/aterrizaje`, solo crudo, ejecuciones, maestro y revisión
        (no la evidencia de capturas/); las tablas Delta de `bronce/conformidad` (carga incremental) y solo
        el `_delta_log` de plata y oro, que se sobrescriben completas en cada corrida;
-    2. ejecuta `src/medallon/semanal.py` sobre esa copia local;
+    2. ejecuta `src/medallon/proceso.py` sobre esa copia local;
     3. sube los archivos nuevos o modificados de conformidad, plata y oro: primero los datos y al final
        `_delta_log`, para que nadie lea una versión que apunte a archivos que todavía no están en el lago;
     4. arma el resumen diario y las alertas (src/servicios/), guarda los mensajes en
@@ -147,7 +147,7 @@ def avisos_del_dia(destino: lago.Destino, raiz: Path, spark, hoy: str | None = N
 
 def ejecutar(destino: lago.Destino, raiz: Path, sitios: list[str], spark, con_avisos: bool = True) -> dict:
     """Ciclo completo: bajar, procesar con Spark y subir. Devuelve el resumen de la corrida."""
-    from src.medallon import semanal
+    from src.medallon import proceso
 
     resumen = {"inicio_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "sitios": sitios}
     t0 = time.monotonic()
@@ -157,7 +157,7 @@ def ejecutar(destino: lago.Destino, raiz: Path, sitios: list[str], spark, con_av
 
     antes = huella(raiz)
     t0 = time.monotonic()
-    resumen["medallon"] = semanal.ejecutar(spark, raiz.as_posix(), sitios)
+    resumen["medallon"] = proceso.ejecutar(spark, raiz.as_posix(), sitios)
     resumen["medallon"]["_segundos"] = round(time.monotonic() - t0)
 
     t0 = time.monotonic()

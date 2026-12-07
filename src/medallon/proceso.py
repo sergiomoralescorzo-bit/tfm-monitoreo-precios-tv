@@ -1,11 +1,8 @@
 # -*- coding: utf-8 -*-
 """Proceso del medallón: bronce/aterrizaje -> bronce/conformidad -> plata -> oro.
 
-Corre a diario. El módulo y el notebook conservan el nombre «semanal» de la primera versión.
-
-En Synapse lo llama el notebook `nb_medallon_semanal` (synapse/notebooks/) tras cargar el código con
-`sc.addPyFile(".../codigo/tfm_src.zip")`. En local, las pruebas de tests_spark/ lo ejecutan sobre
-una carpeta que imita al lago.
+Lo ejecuta a diario el contenedor del medallón (src/nube/tarea_medallon.py). Las pruebas de tests_spark/
+lo corren sobre una carpeta que imita al lago.
 """
 import time
 

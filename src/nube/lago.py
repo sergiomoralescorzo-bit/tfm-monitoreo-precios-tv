@@ -19,9 +19,8 @@ las escribe Spark (src/medallon).
 Credenciales: TFM_ADLS_CONEXION (cadena de conexión) o, si no existe, DefaultAzureCredential
 (identidad administrada en Container Apps; `az login` en el equipo local).
 
-Uso local (sube el maestro y el código que usan los notebooks):
+Uso local:
     python -m src.nube.lago maestro
-    python -m src.nube.lago codigo
     python -m src.nube.lago historica --ids 20261013T223816_ac564b,...   # corrida local anterior, sin estado
 """
 import argparse
@@ -31,7 +30,6 @@ import json
 import logging
 import os
 import sys
-import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Protocol
@@ -41,7 +39,6 @@ log = logging.getLogger("lago")
 CUENTA = "sttfmwebscraping"
 CONTENEDOR = "datalake-tfm"
 ATERRIZAJE = "bronce/aterrizaje"
-CODIGO = "codigo/tfm_src.zip"
 RAIZ_PROYECTO = Path(__file__).resolve().parents[2]
 
 
@@ -272,21 +269,10 @@ def subir_maestro(destino: Destino, ruta: Path = RAIZ_PROYECTO / "data" / "maest
     return remota
 
 
-def empaquetar_codigo() -> bytes:
-    """`src/catalogo` en un zip, para que los notebooks lo importen con `sc.addPyFile`."""
-    memoria = io.BytesIO()
-    with zipfile.ZipFile(memoria, "w", zipfile.ZIP_DEFLATED) as z:
-        for p in sorted((RAIZ_PROYECTO / "src").rglob("*.py")):
-            relativa = p.relative_to(RAIZ_PROYECTO).as_posix()
-            if relativa.startswith(("src/catalogo/", "src/medallon/")) or relativa == "src/__init__.py":
-                z.write(p, relativa)
-    return memoria.getvalue()
-
-
 def main(argv: list[str] | None = None) -> int:
-    """Punto de entrada por consola: sube el maestro, el paquete de código o corridas históricas."""
+    """Punto de entrada por consola: sube el maestro o corridas históricas."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("accion", choices=["maestro", "codigo", "historica"])
+    ap.add_argument("accion", choices=["maestro", "historica"])
     ap.add_argument("--ids", help="historica: ids de corrida separados por coma (se suben sin estado)")
     ap.add_argument("--raiz", default=str(RAIZ_PROYECTO / "data"), help="historica: raíz de datos local")
     ap.add_argument("--lago-local", help="carpeta que reemplaza a ADLS (ensayo sin Azure)")
@@ -299,11 +285,8 @@ def main(argv: list[str] | None = None) -> int:
             ap.error("historica necesita --ids")
         for id_ejecucion in [i.strip() for i in args.ids.split(",") if i.strip()]:
             print(id_ejecucion, "->", subir_corrida(destino, Path(args.raiz), id_ejecucion, con_estado=False), "archivos")
-    elif args.accion == "maestro":
-        print("Maestro subido a", subir_maestro(destino))
     else:
-        destino.subir(empaquetar_codigo(), CODIGO)
-        print("Código subido a", CODIGO)
+        print("Maestro subido a", subir_maestro(destino))
     return 0
 
 

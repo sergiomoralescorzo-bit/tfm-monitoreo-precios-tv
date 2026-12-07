@@ -14,7 +14,7 @@ def cargar(nombre: str) -> dict:
     return json.loads((PIPELINES / f"{nombre}.json").read_text(encoding="utf-8"))
 
 
-@pytest.mark.parametrize("nombre", ["pl_captura_diaria", "pl_medallon_diario", "pl_medallon_synapse"])
+@pytest.mark.parametrize("nombre", ["pl_captura_diaria", "pl_medallon_diario"])
 def test_cada_actividad_principal_avisa_y_falla(nombre):
     """Cada actividad principal avisa del fallo y deja la canalización en Failed."""
     acts = {a["name"]: a for a in cargar(nombre)["properties"]["activities"]}

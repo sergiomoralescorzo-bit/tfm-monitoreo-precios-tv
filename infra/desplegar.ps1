@@ -5,17 +5,20 @@
 #   powershell -ExecutionPolicy Bypass -File infra\desplegar.ps1                 # todos los pasos
 #   powershell -ExecutionPolicy Bypass -File infra\desplegar.ps1 -Pasos imagen   # solo publicar la imagen
 #
-# Pasos: acr, imagen, imagen-medallon, entorno, job, job-medallon, roles, pool, lago, notificaciones, avisos, synapse, vigilancia.
+# Pasos: acr, imagen, imagen-medallon, entorno, job, job-medallon, roles, lago, notificaciones, avisos, synapse, vigilancia.
 # Se pueden repetir sin duplicar recursos.
 # El disparador (06:00 de Colombia: pl_orquestador_diario, que encadena captura y medallón) va en el paso aparte
 # `disparadores`, que no está en la lista por defecto.
+# Permisos de los integrantes (Owner del grupo, Storage Blob Data Owner del lago y Synapse Administrator):
+# paso aparte `permisos` con -Usuarios a@dominio,b@dominio. Lo ejecuta una cuenta Owner de la suscripción.
 # Correos de aviso: -Correos a@dominio,b@dominio o la variable de entorno TFM_CORREOS_AVISO.
 # Notificaciones: la URL del flujo de Teams se pasa en la variable de entorno TFM_TEAMS_WEBHOOK (no se guarda en el repo).
 param(
-    [string[]]$Pasos = @("acr", "imagen", "imagen-medallon", "entorno", "job", "job-medallon", "roles", "pool", "lago", "notificaciones", "avisos", "synapse", "vigilancia"),
+    [string[]]$Pasos = @("acr", "imagen", "imagen-medallon", "entorno", "job", "job-medallon", "roles", "lago", "notificaciones", "avisos", "synapse", "vigilancia"),
     [string]$Version = "0.9",
     [string]$VersionMedallon = "0.9",
     [string[]]$Correos = @("$env:TFM_CORREOS_AVISO"),   # correos de aviso separados por comas (parámetro o variable de entorno)
+    [string[]]$Usuarios = @(),                          # paso permisos: correos de Entra ID de los integrantes
     # Nombres de los recursos de Azure. Los valores por defecto son los del despliegue del TFM; quien despliegue
     # en otra suscripción los cambia aquí o al llamar el script (p. ej. -Grupo RG-OTRO -Acr acrotro).
     [string]$Grupo       = "RG-TFM-WEBSCRAPING",
@@ -28,7 +31,6 @@ param(
     [string]$Job         = "caj-tfm-captura",
     [string]$JobMedallon = "caj-tfm-medallon",          # Spark local en un contenedor
     [string]$Identidad   = "id-tfm-captura",            # identidad asignada por el usuario del job (AcrPull + lago)
-    [string]$Pool        = "sptfm",
     [string]$LogicAppNotificaciones = "la-tfm-notificaciones",   # avisos de fallos (correo y Teams)
     [string]$LogicAppAvisos         = "la-tfm-avisos",           # resumen diario y alertas comerciales
     [string]$LogicAppVigilancia     = "la-tfm-vigilancia",       # revisión de las 09:30
@@ -147,7 +149,7 @@ if (Paso "roles") {
     $recJob = az containerapp job show -n $Job -g $Grupo --query id -o tsv
     $idSyn  = az synapse workspace show -n $Synapse -g $Grupo --query identity.principalId -o tsv
     $idYo   = az ad signed-in-user show --query id -o tsv
-    # Synapse lee/escribe el lago e inicia el job; el usuario sube el maestro y el código.
+    # Synapse lee/escribe el lago e inicia el job; el usuario sube el maestro.
     [void](Rol $idSyn ServicePrincipal "Storage Blob Data Contributor" $idCuenta)
     [void](Rol $idSyn ServicePrincipal "Contributor" $recJob)
     $recJobMed = az containerapp job show -n $JobMedallon -g $Grupo --query id -o tsv 2>$null
@@ -156,23 +158,35 @@ if (Paso "roles") {
     Write-Host "Los permisos de datos pueden tardar unos minutos en aplicarse."
 }
 
-if (Paso "pool") {
-    Write-Host "== Spark pool $Pool (Small x 3 = 12 vCores, autopausa 5 min)" -ForegroundColor Cyan
-    $existe = az synapse spark pool show -n $Pool --workspace-name $Synapse -g $Grupo --query name -o tsv 2>$null
-    if (-not $existe) {
-        AzOk synapse spark pool create -n $Pool --workspace-name $Synapse -g $Grupo `
-            --spark-version 3.4 --node-size Small --node-count 3 `
-            --enable-auto-scale false --enable-auto-pause true --delay 5 -o none
+if (Paso "permisos") {
+    # El ámbito es el grupo de recursos, no la suscripción: no da control sobre el crédito de Azure for Students.
+    Write-Host "== Permisos de los integrantes" -ForegroundColor Cyan
+    $Usuarios = $Usuarios -split "," | ForEach-Object { $_.Trim() } | Where-Object { $_ }
+    if (-not $Usuarios) { throw "Faltan los usuarios: use -Usuarios a@dominio,b@dominio." }
+    $rg = az group show -n $Grupo --query id -o tsv
+    foreach ($u in $Usuarios) {
+        $id = az ad user show --id $u --query id -o tsv
+        if (-not $id) { throw "No existe el usuario $u en el directorio" }
+        Write-Host "  $u"
+        [void](Rol $id User "Owner" $rg)                        # todos los recursos del grupo
+        [void](Rol $id User "Storage Blob Data Owner" $idCuenta)  # Owner no da acceso a los datos
+        $ya = az synapse role assignment list --workspace-name $Synapse --assignee $id --role "Synapse Administrator" --query "[0].id" -o tsv
+        if ($ya) { Write-Host "  ya existe: Synapse Administrator" }
+        else {
+            AzOk synapse role assignment create --workspace-name $Synapse --role "Synapse Administrator" `
+                --assignee-object-id $id --assignee-principal-type User -o none
+            Write-Host "  asignado: Synapse Administrator"
+        }
     }
+    Write-Host "Los roles pueden tardar unos minutos en propagarse."
 }
 
 if (Paso "lago") {
-    Write-Host "== Maestro y código de Spark al lago" -ForegroundColor Cyan
+    Write-Host "== Maestro al lago" -ForegroundColor Cyan
     $python = Join-Path $Proyecto ".venv\Scripts\python.exe"
     Push-Location $Proyecto
     try {
         & $python -m src.nube.lago maestro; if ($LASTEXITCODE -ne 0) { throw "subir maestro" }
-        & $python -m src.nube.lago codigo;  if ($LASTEXITCODE -ne 0) { throw "subir código" }
     } finally { Pop-Location }
 }
 
@@ -207,25 +221,41 @@ if (Paso "avisos") {
     try {
         AzOk deployment group create -g $Grupo -n avisos --template-file "$Proyecto\infra\avisos.json" --parameters "@$tmp" -o none
     } finally { Remove-Item $tmp -ErrorAction SilentlyContinue }
-    # La URL lleva '&', que az.cmd corta: el secreto se guarda por REST desde un archivo.
-    python "$Proyecto\infra\secreto_avisos.py" $Grupo $JobMedallon $LogicAppAvisos; if ($LASTEXITCODE -ne 0) { throw "secreto_avisos.py" }
+    # La URL lleva '&', que az.cmd corta como argumento: el secreto url-avisos se guarda con un PUT por REST
+    # del job completo, con el cuerpo en un archivo.
+    $base = "https://management.azure.com/subscriptions/$suscripcion/resourceGroups/$Grupo/providers"
+    $urlAvisos = az rest --method post -o tsv --query value `
+        --uri "$base/Microsoft.Logic/workflows/$LogicAppAvisos/triggers/manual/listCallbackUrl?api-version=2019-05-01"
+    if (-not $urlAvisos) { throw "No se obtuvo la URL de $LogicAppAvisos" }
+    $uriJob = "$base/Microsoft.App/jobs/${JobMedallon}?api-version=2024-03-01"
+    $trabajo = (az rest --method get --uri $uriJob) | Out-String | ConvertFrom-Json
+    $conf = $trabajo.properties.configuration
+    $otros = @($conf.secrets | Where-Object { $_ -and $_.name -ne "url-avisos" })
+    if ($otros) { throw "El job tiene otros secretos ($($otros.name -join ', ')): no se conocen sus valores" }
+    $conf | Add-Member -Force -NotePropertyName secrets -NotePropertyValue @(@{ name = "url-avisos"; value = $urlAvisos })
+    $cuerpo = @{ location = $trabajo.location; identity = $trabajo.identity
+                 properties = @{ environmentId = $trabajo.properties.environmentId; configuration = $conf
+                                 template = $trabajo.properties.template } }
+    $tmp = Join-Path $env:TEMP "job_medallon.json"
+    [IO.File]::WriteAllText($tmp, ($cuerpo | ConvertTo-Json -Depth 30), (New-Object Text.UTF8Encoding $false))
+    try { AzOk rest --method put --uri $uriJob --body "@$tmp" -o none }
+    finally { Remove-Item $tmp -ErrorAction SilentlyContinue }   # lleva la URL firmada
+    Write-Host "  Secreto url-avisos actualizado en $JobMedallon"
     AzOk containerapp job update -n $JobMedallon -g $Grupo --set-env-vars "TFM_URL_AVISOS=secretref:url-avisos" -o none
     if (-not $env:TFM_TEAMS_WEBHOOK) { Write-Host "  Sin TFM_TEAMS_WEBHOOK: los avisos salen solo por correo." -ForegroundColor Yellow }
 }
 
 if (Paso "synapse") {
-    Write-Host "== Notebook y pipelines de Synapse (sin disparadores)" -ForegroundColor Cyan
-    AzOk synapse notebook import --workspace-name $Synapse --name nb_medallon_semanal `
-        --file "@$Proyecto\synapse\notebooks\nb_medallon_semanal.ipynb" --spark-pool-name $Pool -o none
+    Write-Host "== Pipelines de Synapse (sin disparadores)" -ForegroundColor Cyan
     # URL con firma de la Logic App: se pide en cada despliegue y solo queda en la pipeline (entrada segura).
     $urlAviso = az rest --method post -o tsv --query value `
         --uri "https://management.azure.com/subscriptions/$suscripcion/resourceGroups/$Grupo/providers/Microsoft.Logic/workflows/$LogicAppNotificaciones/triggers/manual/listCallbackUrl?api-version=2019-05-01"
     if (-not $urlAviso) { throw "Falta la Logic App ${LogicAppNotificaciones}: ejecute primero el paso notificaciones" }
     $reemplazos = @{ "__SUSCRIPCION__" = $suscripcion; "__GRUPO__" = $Grupo; "__JOB__" = $Job; "__JOB_MEDALLON__" = $JobMedallon;
-                     "__CUENTA__" = $Cuenta; "__CONTENEDOR__" = $Contenedor; "__POOL__" = $Pool; "__URL_NOTIFICACION__" = $urlAviso }
+                     "__CUENTA__" = $Cuenta; "__CONTENEDOR__" = $Contenedor; "__URL_NOTIFICACION__" = $urlAviso }
     # pl_notificar_fallo va primero: las demás la llaman desde su rama de fallo. pl_orquestador_diario va al final:
-    # encadena la captura y el medallón. pl_medallon_synapse usa el pool sptfm: solo si hay cuota de Spark.
-    foreach ($nombre in "pl_notificar_fallo", "pl_captura_diaria", "pl_medallon_diario", "pl_medallon_synapse", "pl_orquestador_diario") {
+    # encadena la captura y el medallón.
+    foreach ($nombre in "pl_notificar_fallo", "pl_captura_diaria", "pl_medallon_diario", "pl_orquestador_diario") {
         $texto = Get-Content -Raw -Encoding UTF8 "$Proyecto\synapse\pipelines\$nombre.json"
         foreach ($k in $reemplazos.Keys) { $texto = $texto.Replace($k, $reemplazos[$k]) }
         $tmp = Join-Path $env:TEMP "$nombre.json"
@@ -261,15 +291,7 @@ if (Paso "vigilancia") {
 
 if (Paso "disparadores") {
     Write-Host "== Disparadores de Synapse (se crean y se inician)" -ForegroundColor Cyan
-    # Un solo disparador inicia pl_orquestador_diario (captura -> medallón). Se retiran los de versiones anteriores.
-    foreach ($viejo in "tr_captura_diaria", "tr_medallon_semanal") {
-        $ya = az synapse trigger show --workspace-name $Synapse --name $viejo --query "properties.runtimeState" -o tsv 2>$null
-        if ($ya) {
-            if ($ya -eq "Started") { AzOk synapse trigger stop --workspace-name $Synapse --name $viejo -o none }
-            AzOk synapse trigger delete --workspace-name $Synapse --name $viejo --yes -o none
-            Write-Host "  $viejo retirado"
-        }
-    }
+    # Un solo disparador inicia pl_orquestador_diario (captura -> medallón).
     foreach ($nombre in "tr_orquestador_diario") {
         $ya = az synapse trigger show --workspace-name $Synapse --name $nombre --query "properties.runtimeState" -o tsv 2>$null
         if ($ya -eq "Started") { AzOk synapse trigger stop --workspace-name $Synapse --name $nombre -o none }   # no se edita uno iniciado

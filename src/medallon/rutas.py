@@ -17,15 +17,9 @@
     oro/dimensiones/dim_producto | dim_tienda | dim_calendario
     oro/hechos/fact_precio_diario | fact_ejecucion
     oro/kpis/kpi_brecha_precio | kpi_calidad_captura
-    codigo/tfm_src.zip                      paquete Python que carga el notebook
 """
 
 SITIOS = ["alkosto", "ktronix", "jumbo", "olimpica", "exito"]
-
-
-def base_abfss(cuenta: str = "sttfmwebscraping", contenedor: str = "datalake-tfm") -> str:
-    """Raíz abfss:// del contenedor del lago."""
-    return f"abfss://{contenedor}@{cuenta}.dfs.core.windows.net"
 
 
 class Rutas:

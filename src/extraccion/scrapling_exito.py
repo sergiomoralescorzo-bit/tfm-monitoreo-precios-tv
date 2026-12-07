@@ -218,10 +218,9 @@ class ClienteScrapling:
     @staticmethod
     def _es_desafio(r, html: str) -> bool:
         """Indica si la respuesta es la página del desafío de Cloudflare."""
-        from src.extraccion.asistido import DESAFIO, estado_pagina   # aquí: asistido importa ejecutar
         cf = (r.headers or {}).get("cf-mitigated")
         titulo = r.css("title::text").get() or ""
-        return estado_pagina(html, titulo, cf) == DESAFIO
+        return exito.estado_pagina(html, titulo, cf) == exito.DESAFIO
 
 
 # --------------------------------------------------------------------------- descubrimiento

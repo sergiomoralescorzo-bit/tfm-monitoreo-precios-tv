@@ -209,7 +209,7 @@ async def capturar(fuente: dict, o: Objetivo, cliente: ClienteSitio, ctx: Contex
 
 
 def parsear_respuesta(tipo: str, texto: str, url: str, ctx: Contexto, ruta: str | None) -> list[RegistroCaptura]:
-    """Respuesta guardada en bronce -> registros. La usan la captura y el reproceso (src/extraccion/reproceso.py)."""
+    """Respuesta guardada en bronce -> registros. La usan la captura y el reproceso (src/nube/reproceso.py)."""
     try:
         if tipo == "vtex":
             return vtex.parsear_producto(texto, url, ctx, ruta)

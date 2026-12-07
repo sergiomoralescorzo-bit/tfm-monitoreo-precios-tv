@@ -96,11 +96,11 @@ docker run --rm -v "${PWD}:/app" tfm-spark-pruebas
 docker run --rm -v "${PWD}:/app" -v "C:\lago_prueba:/lago" -e PYTHONPATH=/app --entrypoint python tfm-medallon:local -m src.validacion.metricas calcular --lago /lago --salida /app/data/validacion
 ```
 
-Con `--hasta 20261130` el cálculo se limita al corte de datos de la memoria y reproduce las cifras del capítulo 5: cobertura sobre las fichas descubiertas, identificación automática y tras la revisión (mismo GTIN válido), y peor tiempo de `pl_orquestador_diario`. El detalle de cada métrica está en el capítulo 5 de la memoria del TFM.
+Con `--hasta 20261130` el cálculo se limita al corte de datos de la memoria y reproduce las cifras del capítulo 5: cobertura sobre las fichas descubiertas, identificación automática y tras la revisión (mismo GTIN válido), y peor tiempo de `pl_orquestador_diario`. Con la acción `cifras` y el mismo `--hasta`, el programa calcula las cifras descriptivas de la serie (brecha entre cadenas, cadena más barata, detector por cadena y semana del Black Friday). El detalle de cada métrica está en el capítulo 5 de la memoria del TFM.
 
 ## Despliegue en Azure
 
-`infra/desplegar.ps1` construye y publica las dos imágenes. También crea el lago, los trabajos de Container Apps, las canalizaciones y el disparador de Synapse, las Logic Apps de avisos y los permisos. Sus pasos se pueden repetir sin duplicar recursos. Los parámetros (grupo de recursos, región, nombres y correos de aviso) van al inicio del script y se ajustan a la suscripción de quien despliega. `infra/fabric.py` monta el tablero en Microsoft Fabric con accesos directos a la capa oro.
+`infra/desplegar.ps1` construye y publica las dos imágenes. También crea el lago, los trabajos de Container Apps, las canalizaciones y el disparador de Synapse, las Logic Apps de avisos y los permisos (el paso `permisos`, con `-Usuarios`, da acceso a los integrantes). Sus pasos se pueden repetir sin duplicar recursos. Los parámetros (grupo de recursos, región, nombres y correos de aviso) van al inicio del script y se ajustan a la suscripción de quien despliega. `infra/fabric.py` monta el tablero en Microsoft Fabric con accesos directos a la capa oro.
 
 ## Captura responsable
 
@@ -108,7 +108,7 @@ Con `--hasta 20261130` el cálculo se limita al corte de datos de la memoria y r
 - Una petición a la vez por sitio, con una pausa mínima de 1,5 s (3 s en Éxito).
 - En Alkosto, Ktronix, Jumbo y Olímpica el cliente HTTP se presenta con un agente de usuario identificable.
 - Se capturan solo las ofertas del vendedor propio de cada cadena.
-- Desde el 16-nov-2026, Éxito se captura con Scrapling, un navegador que no se presenta como automatizado y resuelve el desafío de Cloudflare que el sitio exige desde el 12-nov. No usa proxies ni rotación de identidades. Es un cambio frente a la política inicial de la Etapa 1, que no admitía superar bloqueos. La decisión es del grupo y la memoria del TFM la declara.
+- Éxito se captura con Scrapling, un navegador que no se presenta como automatizado y resuelve el desafío de Cloudflare que el sitio exige. No usa proxies ni rotación de identidades. La memoria del TFM declara este uso.
 
 ## Qué no incluye el repositorio
 

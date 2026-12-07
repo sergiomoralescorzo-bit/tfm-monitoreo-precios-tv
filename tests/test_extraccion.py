@@ -377,31 +377,13 @@ def test_servicio_de_instalacion_no_es_televisor():
     assert not clasificacion.es_accesorio("Televisor TCL 75 Inch 4K LED Google TV")
 
 
-# --------------------------------------------------------------------------- modo asistido de Éxito (sin navegador)
-
-def test_asistido_reconoce_ficha_y_desafio():
-    """El modo asistido distingue una ficha, un desafío de Cloudflare y otra página."""
-    from src.extraccion import asistido
-    assert asistido.estado_pagina(leer("exito_ficha_propia.html.gz"), "Televisor") == asistido.FICHA
+def test_exito_reconoce_ficha_y_desafio():
+    """Distingue una ficha de Éxito, un desafío de Cloudflare y otra página."""
+    assert exito.estado_pagina(leer("exito_ficha_propia.html.gz"), "Televisor") == exito.FICHA
     desafio = '<html><head><title>Just a moment...</title></head><body><div id="cf-chl-widget"></div></body></html>'
-    assert asistido.estado_pagina(desafio, "Just a moment...") == asistido.DESAFIO
-    assert asistido.estado_pagina("<html></html>", "", cf_mitigated="challenge") == asistido.DESAFIO
-    assert asistido.estado_pagina("<html><h1>Error</h1></html>", "exito.com") == asistido.OTRA
-
-
-def test_asistido_ubicacion_e_identificacion():
-    """Ubicación con que el sitio calculó el precio e identificación del proyecto en el User-Agent."""
-    from src.extraccion import asistido
-    assert asistido.contexto_ubicacion('{"regionId":"v2.ABC","postalCode":null}') == "regionId=v2.ABC"
-    assert asistido.contexto_ubicacion("<html></html>").startswith("sin región")
-    assert asistido.usuario_identificado("Mozilla/5.0 Chrome/142", "TFM/0.2") == "Mozilla/5.0 Chrome/142 TFM/0.2"
-
-
-def test_la_corrida_programada_no_usa_el_modo_asistido():
-    """La corrida diaria no importa el modo asistido."""
-    raiz = Path(__file__).resolve().parents[1] / "src"
-    for modulo in ("nube/tarea.py", "extraccion/ejecutar.py"):
-        assert "asistido" not in (raiz / modulo).read_text(encoding="utf-8")
+    assert exito.estado_pagina(desafio, "Just a moment...") == exito.DESAFIO
+    assert exito.estado_pagina("<html></html>", "", cf_mitigated="challenge") == exito.DESAFIO
+    assert exito.estado_pagina("<html><h1>Error</h1></html>", "exito.com") == exito.OTRA
 
 
 def test_alkosto_no_toma_el_sku_de_un_producto_relacionado():

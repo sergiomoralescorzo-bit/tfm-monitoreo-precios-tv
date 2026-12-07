@@ -1,8 +1,6 @@
 # -*- coding: utf-8 -*-
 """Sincronización con el lago, usando una carpeta que imita a ADLS."""
-import io
 import json
-import zipfile
 from pathlib import Path
 
 import pytest
@@ -106,14 +104,6 @@ def test_maestro_va_a_televisores(tmp_path):
     maestro = tmp_path / "maestro_televisores.csv"
     maestro.write_text("x", encoding="utf-8")
     assert lago.subir_maestro(lago.DestinoLocal(tmp_path / "nube"), maestro) == f"{A}/maestro/televisores/maestro_televisores.csv"
-
-
-def test_paquete_de_codigo_para_spark():
-    """El paquete de código para Spark lleva el catálogo y el medallón, no la extracción."""
-    with zipfile.ZipFile(io.BytesIO(lago.empaquetar_codigo())) as z:
-        nombres = set(z.namelist())
-    assert {"src/__init__.py", "src/catalogo/emparejamiento.py", "src/medallon/plata.py"} <= nombres
-    assert not any(n.startswith("src/extraccion/") for n in nombres)
 
 
 # --------------------------------------------------------------------------- job de medallón (sin Spark)

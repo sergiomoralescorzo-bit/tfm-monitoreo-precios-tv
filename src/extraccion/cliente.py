@@ -24,7 +24,7 @@ class SitioBloqueado(Exception):
 
 class DesafioVerificacion(SitioBloqueado):
     """El sitio pide una verificación de navegador (desafío de Cloudflare). Un cliente HTTP no la
-    supera y no se intenta: la corrida diaria omite el sitio (ver src/extraccion/asistido.py)."""
+    supera: el sitio se detiene. Éxito usa Scrapling (src/extraccion/scrapling_exito.py)."""
 
 
 def es_desafio(estado: int, cabeceras) -> bool:

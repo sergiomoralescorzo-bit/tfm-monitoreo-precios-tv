@@ -17,6 +17,26 @@ log = logging.getLogger(__name__)
 
 _NEXT_DATA = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
 
+FICHA, DESAFIO, OTRA = "FICHA", "DESAFIO", "OTRA"
+_TITULOS_DESAFIO = ("just a moment", "un momento", "attention required", "verifica", "verifying")
+
+
+def estado_pagina(html: str, titulo: str = "", cf_mitigated: str | None = None) -> str:
+    """FICHA si la página trae los datos del producto; DESAFIO si es una verificación de Cloudflare."""
+    m = _NEXT_DATA.search(html or "")
+    if m:
+        try:
+            datos = (json.loads(m.group(1)).get("props") or {}).get("pageProps", {}).get("data") or {}
+            if datos.get("product"):
+                return FICHA
+        except json.JSONDecodeError:
+            pass
+    t = (titulo or "").strip().lower()
+    if ((cf_mitigated or "").lower() == "challenge" or "challenges.cloudflare.com/cdn-cgi" in (html or "")
+            or "cf-chl" in (html or "") or (t and any(t.startswith(x) for x in _TITULOS_DESAFIO))):
+        return DESAFIO
+    return OTRA
+
 
 def enlaces_de_listado(html: str, base: str) -> list[str]:
     """URLs de fichas (`.../p`) que aparecen en el HTML renderizado de una página del listado."""

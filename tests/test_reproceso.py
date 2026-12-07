@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Reproceso desde bronce (src/extraccion/reproceso.py y src/nube/reproceso.py) sobre una carpeta que imita al lago."""
+"""Reproceso desde bronce (src/nube/reproceso.py) sobre una carpeta que imita al lago."""
 import csv
 import io
 import json
